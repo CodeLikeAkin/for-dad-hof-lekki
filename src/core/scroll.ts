@@ -202,10 +202,10 @@ export async function jumpTo(id: SceneId, p = 0): Promise<void> {
   if (!scenes.has(id)) return;
   const veil = document.documentElement.dataset.still ? null : qs('#veil');
   bus.emit('nav:jump', { to: id, phase: 'start' });
-  if (veil) {
-    veil.classList.add('is-on');
-    await new Promise((r) => setTimeout(r, 320));
-  }
+  veil?.classList.add('is-on');
+  // Same beat with or without the veil (?still): jumping any sooner can land before the
+  // first layout settles and be undone (QA deep links under ?still landed on This Way).
+  await new Promise((r) => setTimeout(r, 320));
   // Land once, on settled layout: fonts and a fresh refresh first, then re-check and correct
   // under the veil if anything above the target moved while we were jumping.
   if (!fontsSettled) {

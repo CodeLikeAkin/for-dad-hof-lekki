@@ -5,6 +5,7 @@
  */
 import './styles/index.css';
 import type { Tier } from './core/bus';
+import { initGate, type GateSfx } from './gate';
 
 type Prime = () => unknown;
 const unlockMods = import.meta.glob<{ prime?: Prime; unlock?: Prime; unlockAudio?: Prime; default?: Prime }>('./audio/unlock.ts', { eager: true });
@@ -59,35 +60,54 @@ const loadApp = () => (appP ??= appChunk());
 
 const gate = document.getElementById('gate')!;
 const prefs = { reducedMotion: rm, saveData, forceTier };
+const nav = navigator as Navigator & { deviceMemory?: number };
+const lowEnd = forceTier === 0 || (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2;
+const scene = initGate(gate, { reducedMotion: rm, motes: !saveData && !lowEnd });
 
+/**
+ * One way in. 'sound' is the default walk: audio is primed synchronously inside the tap,
+ * then the door light flares and the walk begins. ('walk' = the director, and 'quiet' are
+ * still understood by the app; 'quiet' is reachable via ?enter=quiet for QA.)
+ */
 async function enter(choice: GateChoice, gesture = true) {
   const ctx = gesture ? primeAudio() : null; // synchronous, inside the gesture
   sessionStorage.setItem('hof-mode', choice);
-  gate.classList.add('is-leaving');
   gate.setAttribute('aria-busy', 'true');
-  const app = await loadApp();
-  await app.start({ choice, ctx, prefs, primeAudio });
+  // The walk starts behind the gate while the camera walks down the aisle, so the doors
+  // open onto a page that is ready (and the audio engine can play the steps and the door).
+  const started = loadApp().then((app) => app.start({ choice, ctx, prefs, primeAudio }).then(() => app));
+  if (gesture) {
+    const sfx: GateSfx = (n) => void appP?.then((a) => a.gateSfx(n));
+    await scene.open(sfx);
+  }
+  await started;
+  gate.classList.add('is-leaving');
   setTimeout(() => {
     gate.hidden = true;
-    gate.classList.remove('is-leaving');
+    gate.classList.remove('is-leaving', 'is-opening');
+    scene.destroy();
   }, rm ? 50 : 900);
 }
 
 gate.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((b) =>
   b.addEventListener('click', () => {
+    if (gate.hasAttribute('aria-busy')) return;
     enter(b.dataset.choice as GateChoice).catch((e) => {
       console.error('[boot] failed to start', e);
-      gate.classList.remove('is-leaving');
+      gate.classList.remove('is-leaving', 'is-opening');
+      gate.removeAttribute('aria-busy');
     });
   }),
 );
 
-/* "See everything" works before (and without) choosing a way in. */
+/* "See everything" (the skip link) works before, and without, walking in. Once the walk has
+   started, app.ts owns every [data-action="archive"] click. */
 async function archiveFromGate() {
   const app = await loadApp();
   app.archiveOnly(prefs);
 }
-gate.querySelector('[data-action="archive"]')?.addEventListener('click', (e) => {
+document.querySelector('.skip-link[data-action="archive"]')?.addEventListener('click', (e) => {
+  if (gate.hidden || gate.hasAttribute('aria-busy')) return;
   e.preventDefault();
   archiveFromGate();
 });

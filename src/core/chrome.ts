@@ -38,7 +38,7 @@ export function mountChrome(o: ChromeOpts) {
   );
   const dlg = h(
     'dialog',
-    { class: 'ch-dialog', 'aria-labelledby': 'ch-h' },
+    { class: 'ch-dialog', 'aria-labelledby': 'ch-h', 'data-lenis-prevent': '' },
     h('div', { class: 'ch-head' }, h('h2', { id: 'ch-h', class: 'caps' }, 'Chapters'), h('button', { type: 'button', class: 'icon-btn ch-close', 'aria-label': 'Close chapters', html: icon.close })),
     list,
     h('a', { href: '#archive', class: 'btn btn--ghost ch-archive', 'data-action': 'archive' }, 'See everything'),
@@ -48,11 +48,25 @@ export function mountChrome(o: ChromeOpts) {
     o.director()?.pause('user');
     dlg.showModal();
   });
+  /* Close on the X, on a tap outside the panel (a click on ::backdrop targets the dialog
+     itself, outside its box), and on Escape (native). Focus goes back to the Chapters button,
+     unless a chapter was chosen, in which case the walk takes it from there. */
+  let jumped = false;
   dlg.querySelector('.ch-close')!.addEventListener('click', () => dlg.close());
-  dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) dlg.close();
+  });
+  dlg.addEventListener('close', () => {
+    if (!jumped) chBtn.focus({ preventScroll: true });
+    jumped = false;
+  });
   list.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('.ch-item');
     if (!b) return;
+    jumped = true;
     dlg.close();
     jumpTo(b.dataset.id as SceneId);
   });

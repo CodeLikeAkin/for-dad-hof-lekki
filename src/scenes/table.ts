@@ -9,19 +9,74 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 let openViewer: (i: number) => void = () => {};
 
+/* ───────── written live ─────────
+   Every glyph of the calligraphy gets its own delay (--t) so the letter is written in front of
+   him: ~35-60 characters a second with a hand's unevenness, a breath at commas, a longer one at
+   full stops and line breaks, and the signature last, slower. Delays are deterministic (seeded
+   by the letter) so the same letter is always written the same way. */
+const PAUSE: Record<string, number> = { ',': 170, ';': 220, ':': 220, '.': 380, '!': 380, '?': 380, '—': 240, '\n': 460 };
+
+function seeded(seed: number) {
+  let x = seed * 9301 + 49297;
+  return () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+}
+
+/** Splits text into word-wrapped glyph spans; returns the time (ms) the last glyph starts. */
+function ink(into: HTMLElement, text: string, t0: number, cps: [number, number], rnd: () => number, dur = 190) {
+  let t = t0;
+  const lines = text.split('\n');
+  lines.forEach((line, li) => {
+    if (li) {
+      into.append(h('br'));
+      t += PAUSE['\n'];
+    }
+    line.split(/(\s+)/).forEach((tok) => {
+      if (!tok) return;
+      if (/^\s+$/.test(tok)) {
+        into.append(tok);
+        t += 1000 / cps[1];
+        return;
+      }
+      const w = h('span', { class: 'lt-w' });
+      for (const ch of tok) {
+        w.append(h('span', { class: 'lt-g', style: `--t:${Math.round(t)}ms;--d:${dur}ms` }, ch));
+        t += 1000 / (cps[0] + rnd() * (cps[1] - cps[0])) + (PAUSE[ch] ?? 0);
+      }
+      into.append(w);
+    });
+  });
+  return t;
+}
+
 function letterFigure(l: Letter, i: number, n: number) {
   const scan = l.scan ? entry(l.scan) : undefined;
+  const live = !scan?.image;
+  const sign = h('span', { class: 'lt-sign__name' });
+  let hand: HTMLElement | null = null;
+  let total = 0;
+  if (live) {
+    const rnd = seeded(i + 1);
+    hand = h('p', { class: 'lt-hand', 'aria-hidden': 'true' });
+    const end = ink(hand, l.text, 250, [38, 58], rnd);
+    total = ink(sign, l.writer.name, end + 650, [14, 20], rnd, 320) + 320;
+    sign.setAttribute('aria-hidden', 'true');
+  } else sign.textContent = l.writer.name;
   return h(
     'figure',
-    { class: 'lt-letter', 'data-i': i, 'data-status': l.status, 'aria-label': `Letter ${i + 1} of ${n}, from ${l.writer.name}` },
+    {
+      class: 'lt-letter',
+      'data-i': i,
+      'data-status': l.status,
+      'data-ink': live ? 'idle' : 'done',
+      'data-ink-ms': Math.round(total),
+      'aria-label': `Letter ${i + 1} of ${n}, from ${l.writer.name}`,
+    },
     h(
       'div',
       { class: 'lt-paper' },
-      scan?.image
-        ? picture(l.scan, { alt: `Handwritten letter from ${l.writer.name}.`, sizes: '(min-width: 1024px) 50vw, 92vw', cls: 'lt-scan' })
-        : h('p', { class: 'lt-hand', 'aria-hidden': 'true' }, l.text),
+      live ? hand : picture(l.scan, { alt: `Handwritten letter from ${l.writer.name}.`, sizes: '(min-width: 1024px) 50vw, 92vw', cls: 'lt-scan' }),
       h('blockquote', { class: 'lt-type body-l' }, h('p', null, l.text)),
-      h('figcaption', { class: 'lt-sign' }, h('span', { class: 'lt-sign__name' }, l.writer.name), l.writer.role ? h('span', { class: 'caps-s' }, l.writer.role) : null),
+      h('figcaption', { class: 'lt-sign' }, sign, live ? h('span', { class: 'sr-only' }, l.writer.name) : null, l.writer.role ? h('span', { class: 'caps-s' }, l.writer.role) : null),
     ),
   );
 }
@@ -72,12 +127,12 @@ export const table: SceneModule = {
 
     const viewer = h(
       'dialog',
-      { class: 'lt-viewer', 'aria-label': 'Letters' },
+      { class: 'lt-viewer', 'aria-label': 'Letters', 'data-lenis-prevent': '' },
       h(
         'div',
         { class: 'lt-bar' },
         h('p', { class: 'caps lt-count', 'aria-live': 'polite' }),
-        h('button', { type: 'button', class: 'btn btn--ghost lt-toggle', 'aria-pressed': 'false' }, 'Read in type'),
+        h('button', { type: 'button', class: 'btn btn--ghost lt-toggle', 'aria-pressed': 'false' }, 'Read in print'),
         h('button', { type: 'button', class: 'icon-btn lt-close', 'aria-label': 'Close the letters', html: icon.close }),
       ),
       h('div', { class: 'lt-track', tabindex: '0' }, s.letters.map((l, i) => letterFigure(l, i, n))),
@@ -142,7 +197,32 @@ export const table: SceneModule = {
       fx.sfx('paper');
       requestAnimationFrame(() => go(i, false));
     };
-    dlg.addEventListener('close', () => startScroll());
+    /* writing */
+    const rm = () => document.documentElement.dataset.rm === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timers = new Map<HTMLElement, number>();
+    const finish = (l: HTMLElement | undefined) => {
+      if (!l || l.dataset.ink !== 'writing') return;
+      clearTimeout(timers.get(l));
+      l.dataset.ink = 'done';
+    };
+    const write = (l: HTMLElement) => {
+      if (l.dataset.ink !== 'idle') return;
+      if (rm() || dlg.classList.contains('is-type')) {
+        l.dataset.ink = 'done';
+        return;
+      }
+      l.dataset.ink = 'writing';
+      timers.set(l, window.setTimeout(() => (l.dataset.ink = 'done'), Number(l.dataset.inkMs) + 250));
+    };
+    // A tap, a click, the start of a swipe, or a key: the letter is finished at once.
+    track.addEventListener('pointerdown', () => finish(letters[cur]));
+    dlg.addEventListener('keydown', (e) => e.key !== 'Tab' && e.key !== 'Escape' && finish(letters[cur]));
+    track.addEventListener('wheel', () => finish(letters[cur]), { passive: true });
+
+    dlg.addEventListener('close', () => {
+      letters.forEach(finish);
+      startScroll();
+    });
     dlg.querySelector('.lt-close')!.addEventListener('click', () => dlg.close());
     dlg.querySelector('.lt-prev')!.addEventListener('click', () => go(cur - 1));
     dlg.querySelector('.lt-next')!.addEventListener('click', () => go(cur + 1));
@@ -154,14 +234,19 @@ export const table: SceneModule = {
       const on = toggle.getAttribute('aria-pressed') !== 'true';
       toggle.setAttribute('aria-pressed', String(on));
       dlg.classList.toggle('is-type', on);
+      if (on) letters.forEach(finish); // print is never animated; back in ink, the letter stays written
     });
     const io = new IntersectionObserver(
       (es) =>
         es.forEach((e) => {
           if (!e.isIntersecting) return;
           const i = Number((e.target as HTMLElement).dataset.i);
-          if (i !== cur) fx.sfx('paper');
+          if (i !== cur) {
+            finish(letters[cur]);
+            fx.sfx('paper');
+          }
           cur = i;
+          write(letters[i]);
           count.textContent = `Letter ${i + 1} of ${letters.length}`;
         }),
       { root: track, threshold: 0.6 },

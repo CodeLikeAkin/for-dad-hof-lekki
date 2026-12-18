@@ -57,13 +57,17 @@ All copy lives in `src/content/story.ts`, with types in `types.ts`. Write in the
 
 | Flag | Effect |
 |---|---|
-| `?enter=quiet` | Skips the gate and walks in quietly. |
+| `?enter=quiet` | Skips the gate and walks in with the sound off (a QA shortcut; the gate itself has one way in). |
 | `#<scene>` | Deep-links to a scene: `thisway walkway sayings lamps witnesses film father song table turn prayer heritage`, or `#archive`. |
 | `?tier=0..3` | Forces the graphics tier: 0 is CSS only, 3 is full WebGL. |
 | `?still` | No CSS transitions and no veil, for screenshots. |
 | `?proof` | Outlines layout boxes. |
 
 The browser's reduced-motion setting switches the site to crossfades and static stations.
+
+### The gate
+
+The gate has one button, **Walk in**. It starts the walk with sound on: the audio is unlocked inside the tap, and the mute button sits top right. The photograph is slot `gate.hall` (with a portrait crop, `gate.hall-portrait`, for phones). The two door leaves are cut from the same photograph, using the door's pixel position measured on the original (`DOOR` in `src/gate.ts`). If you swap the photo, measure the new door and update `DOOR` and the clip-path polygons in `src/styles/gate.css`. The director ("walk me through", which plays the walk like a film) is still in the code, but nothing on the gate starts it for now.
 
 ### Deploy (Vercel)
 

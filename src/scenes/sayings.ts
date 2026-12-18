@@ -60,7 +60,7 @@ export const sayings: SceneModule = {
 
     const dadEntry = playable(s.dad);
     const dadHost = h('div', { class: 'sy-dad__player' });
-    const dad = h('div', { class: 'sy-dad' }, h('p', { class: 'sy-dad__label display-m' }, s.dadLabel), dadHost);
+    const dad = h('div', { class: 'sy-dad', 'data-line-avoid': '' }, h('p', { class: 'sy-dad__label display-m' }, s.dadLabel), dadHost);
     if (dadEntry) dadPlayer = fx.player(dadHost, dadEntry, { id: 'sayings:dad', kind: 'video', label: 'Hear DAD say it', variant: 'inline' });
 
     const peaks = dadEntry?.audio?.peaks;
@@ -105,9 +105,18 @@ export const sayings: SceneModule = {
         onToggle: (st) => {
           light(li, st.isActive);
           if (st.isActive) fx.goldline?.setMode('underline', li.querySelector('.sy-phrase'));
+          else if (!el.querySelector('.sy-item[data-lit]')) fx.goldline?.setMode('hidden', null);
         },
       }),
     );
+    // The chorus has its own gold (the waveform): the line rests while it is on screen, so it
+    // never crosses DAD's video or the heading. It comes back on the next lit phrase.
+    ScrollTrigger.create({
+      trigger: el.querySelector('.sy-chorus'),
+      start: 'top 60%',
+      end: 'bottom 40%',
+      onToggle: (st) => st.isActive && fx.goldline?.setMode('hidden', null),
+    });
     onProgress('sayings', (p) => fx.scene('sayings', p));
 
     const chorus = el.querySelector<HTMLElement>('.sy-chorus')!;

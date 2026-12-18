@@ -30,6 +30,9 @@ interface Prefs {
 let director: Director | null = null;
 let started = false;
 
+/** The gate's walk-in sounds (breath, steps, the door), once the audio engine is up. */
+export const gateSfx = (name: 'breath' | 'step' | 'door') => fx.sfx(name);
+
 export function archiveOnly(prefs: Prefs) {
   void prefs;
   openArchive(story);
@@ -162,6 +165,8 @@ export async function start(o: { choice: GateChoice; ctx: AudioContext | null; p
     thisway: () => ['floor', q1('.tw-thisway')],
     walkway: () => (isCorridor() ? ['floor', q1('.wk-vanish')] : ['hidden', null]),
     sayings: () => {
+      const ch = q1('.sy-chorus')?.getBoundingClientRect();
+      if (ch && ch.top < innerHeight * 0.6 && ch.bottom > innerHeight * 0.4) return ['hidden', null];
       const lit = q1('.sy-item[data-lit] .sy-phrase');
       return lit ? ['underline', lit] : ['hidden', null];
     },
@@ -175,15 +180,29 @@ export async function start(o: { choice: GateChoice; ctx: AudioContext | null; p
     prayer: () => ['hidden', null],
     heritage: () => ['rewrite', q1('.he-logo')],
   };
+  // The line rests while any film, clip or voice note is playing (it must never draw over
+  // media) and takes its scene's route again when the last one pauses or ends.
+  const playing = new Set<string>();
   const applyRoute = (id: SceneId) => {
     const g = fx.goldline;
     if (!g) return;
-    const [m, a] = route[id]();
+    const [m, a] = playing.size ? (['hidden', null] as [LineMode, null]) : route[id]();
     g.setMode(m, a);
     if (id === 'thisway') g.unspool(Math.min(1, sceneP('thisway') / 0.32));
     if (id === 'heritage') g.rewrite(Math.min(1, sceneP('heritage') / 0.5));
   };
   bus.on('scene:enter', ({ id }) => applyRoute(id));
+  bus.on('media:play', ({ id, kind }) => {
+    if (kind !== 'video') return; // voice notes, the song and the prayer have no frame to cross
+    playing.add(id);
+    fx.goldline?.setMode('hidden', null);
+  });
+  const stopped = ({ id }: { id: string }) => {
+    if (!playing.delete(id) || playing.size) return;
+    applyRoute(currentScene() ?? 'thisway');
+  };
+  bus.on('media:pause', stopped);
+  bus.on('media:end', stopped);
   const overlay = document.getElementById('goldline') as unknown as SVGSVGElement | null;
   const logo = document.querySelector<SVGSVGElement>('.tw-logo');
   if (overlay && logo)

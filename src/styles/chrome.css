@@ -47,6 +47,8 @@
     width: min(100% - 2rem, 30rem); max-height: min(85svh, 44rem); padding: var(--s-3);
     background: var(--ink-2); color: var(--text); border: 1px solid var(--rule); border-radius: 18px;
   }
+  /* The dialog sits in the top layer but still inherits pointer-events: none from .chrome. */
+  .ch-dialog, .ch-dialog::backdrop { pointer-events: auto; }
   .ch-dialog::backdrop { background: color-mix(in srgb, var(--ink) 75%, transparent); backdrop-filter: blur(4px); }
   .ch-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s-2); color: var(--gold); }
   .ch-list { display: grid; gap: 2px; margin-bottom: var(--s-3); }

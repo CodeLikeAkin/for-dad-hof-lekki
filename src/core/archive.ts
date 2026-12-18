@@ -9,7 +9,6 @@ import { entry, picture } from './assets';
 import { getLenis } from './scroll';
 
 let root: HTMLElement | null = null;
-let savedY = 0;
 
 function nativeMedia(e: MediaEntry | undefined, title: string): HTMLElement | null {
   if (!e) return h('p', { class: 'ar-soon caps-s' }, 'Arrives soon');
@@ -63,7 +62,9 @@ function group(title: string, items: HTMLElement[], lead?: string) {
 function render(s: Story) {
   return h(
     'main',
-    { id: 'archive', class: 'archive wrap', tabindex: '-1', 'aria-labelledby': 'archive-h' },
+    // Its own scroller (fixed, native overflow). data-lenis-prevent lets wheel and touch
+    // through while Lenis is stopped, and the story keeps its scroll position underneath.
+    { id: 'archive', class: 'archive', tabindex: '-1', 'aria-labelledby': 'archive-h', 'data-lenis-prevent': '' },
     h(
       'header',
       { class: 'ar-head' },
@@ -111,7 +112,6 @@ function render(s: Story) {
 }
 
 export function openArchive(s: Story, onClose?: () => void) {
-  savedY = window.scrollY;
   if (!root) {
     root = render(s);
     root.querySelector('.ar-back')!.addEventListener('click', () => closeArchive(onClose));
@@ -121,7 +121,7 @@ export function openArchive(s: Story, onClose?: () => void) {
   document.documentElement.classList.add('is-archive');
   document.querySelectorAll<HTMLElement>('#story, #chrome, #gate').forEach((e) => (e.inert = true));
   root.hidden = false;
-  window.scrollTo(0, 0);
+  root.scrollTop = 0;
   if (location.hash !== '#archive') history.pushState(null, '', '#archive');
   root.focus();
 }
@@ -133,7 +133,6 @@ export function closeArchive(onClose?: () => void) {
   document.documentElement.classList.remove('is-archive');
   document.querySelectorAll<HTMLElement>('#story, #chrome, #gate').forEach((e) => (e.inert = false));
   getLenis()?.start();
-  window.scrollTo(0, savedY);
   history.replaceState(null, '', location.pathname);
   onClose?.();
 }

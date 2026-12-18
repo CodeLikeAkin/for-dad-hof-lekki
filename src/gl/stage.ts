@@ -453,8 +453,10 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
   let badSince = 0;
   let goodSince = 0;
   let upgradedOnce = false;
+  // DEV only: ?nowatch pins the tier (headless QA on software GL would otherwise step down).
+  const noWatch = import.meta.env.DEV && new URLSearchParams(location.search).has('nowatch');
   function watchdog(dtMs: number, now: number) {
-    if (dtMs > 100 || now < graceUntil.t) return;
+    if (noWatch || dtMs > 100 || now < graceUntil.t) return;
     dts.push(dtMs);
     if (dts.length > 120) dts.shift();
     if (frame % 30 !== 0 || dts.length < 60) return;

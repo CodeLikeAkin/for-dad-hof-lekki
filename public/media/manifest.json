@@ -124,6 +124,150 @@
     "thumbhash": "DPcFLIJQVXr0dWqjeWY/LObQIg=="
    }
   },
+  "gate.hall": {
+   "slot": "gate.hall",
+   "status": "placeholder",
+   "credit": "Nave of Ullet Road church looking to rear, by Rodhullandemu, Wikimedia Commons, CC BY-SA 4.0",
+   "license": "CC BY-SA 4.0",
+   "kind": "image",
+   "image": {
+    "avif": [
+     {
+      "w": 480,
+      "url": "/media/img/gate-hall-480.cde3c757.avif"
+     },
+     {
+      "w": 828,
+      "url": "/media/img/gate-hall-828.40eb48d3.avif"
+     },
+     {
+      "w": 1280,
+      "url": "/media/img/gate-hall-1280.d7cbc79a.avif"
+     },
+     {
+      "w": 1920,
+      "url": "/media/img/gate-hall-1920.9e8dffcd.avif"
+     },
+     {
+      "w": 2560,
+      "url": "/media/img/gate-hall-2560.7ba71fb6.avif"
+     }
+    ],
+    "webp": [
+     {
+      "w": 480,
+      "url": "/media/img/gate-hall-480.a3c35440.webp"
+     },
+     {
+      "w": 828,
+      "url": "/media/img/gate-hall-828.ae21d5e0.webp"
+     },
+     {
+      "w": 1280,
+      "url": "/media/img/gate-hall-1280.0140774d.webp"
+     },
+     {
+      "w": 1920,
+      "url": "/media/img/gate-hall-1920.775afaf3.webp"
+     },
+     {
+      "w": 2560,
+      "url": "/media/img/gate-hall-2560.87b98282.webp"
+     }
+    ],
+    "jpg": [
+     {
+      "w": 480,
+      "url": "/media/img/gate-hall-480.5456c0dc.jpg"
+     },
+     {
+      "w": 828,
+      "url": "/media/img/gate-hall-828.2746dca6.jpg"
+     },
+     {
+      "w": 1280,
+      "url": "/media/img/gate-hall-1280.832cd83a.jpg"
+     },
+     {
+      "w": 1920,
+      "url": "/media/img/gate-hall-1920.8fcb27ba.jpg"
+     },
+     {
+      "w": 2560,
+      "url": "/media/img/gate-hall-2560.32f51917.jpg"
+     }
+    ],
+    "w": 4890,
+    "h": 3349,
+    "thumbhash": "kygGDYJt9nhae3tHeaqIZgpSuwWm"
+   }
+  },
+  "gate.hall-portrait": {
+   "slot": "gate.hall-portrait",
+   "status": "placeholder",
+   "credit": "Nave of Ullet Road church looking to rear, by Rodhullandemu, Wikimedia Commons, CC BY-SA 4.0",
+   "license": "CC BY-SA 4.0",
+   "kind": "image",
+   "image": {
+    "avif": [
+     {
+      "w": 480,
+      "url": "/media/img/gate-hall-portrait-480.18ed3e1d.avif"
+     },
+     {
+      "w": 828,
+      "url": "/media/img/gate-hall-portrait-828.01cba674.avif"
+     },
+     {
+      "w": 1280,
+      "url": "/media/img/gate-hall-portrait-1280.779da586.avif"
+     },
+     {
+      "w": 1858,
+      "url": "/media/img/gate-hall-portrait-1858.20a3e0f6.avif"
+     }
+    ],
+    "webp": [
+     {
+      "w": 480,
+      "url": "/media/img/gate-hall-portrait-480.cd5d727a.webp"
+     },
+     {
+      "w": 828,
+      "url": "/media/img/gate-hall-portrait-828.c946b342.webp"
+     },
+     {
+      "w": 1280,
+      "url": "/media/img/gate-hall-portrait-1280.837067da.webp"
+     },
+     {
+      "w": 1858,
+      "url": "/media/img/gate-hall-portrait-1858.23533acd.webp"
+     }
+    ],
+    "jpg": [
+     {
+      "w": 480,
+      "url": "/media/img/gate-hall-portrait-480.44674ff2.jpg"
+     },
+     {
+      "w": 828,
+      "url": "/media/img/gate-hall-portrait-828.ae123220.jpg"
+     },
+     {
+      "w": 1280,
+      "url": "/media/img/gate-hall-portrait-1280.3b3848fe.jpg"
+     },
+     {
+      "w": 1858,
+      "url": "/media/img/gate-hall-portrait-1858.c51b182d.jpg"
+     }
+    ],
+    "w": 1858,
+    "h": 3349,
+    "thumbhash": "1ygGDAIMZzVIZoupZ6d3d48Ixg=="
+   }
+  },
   "heritage.birds": {
    "slot": "heritage.birds",
    "status": "placeholder",
@@ -739,8 +883,8 @@
    "status": "placeholder",
    "credit": "Mixkit; Freesound (klankbeeld, CC BY 4.0)",
    "audio": {
-    "m4a": "/media/sfx/sfx.3389c139.m4a",
-    "webm": "/media/sfx/sfx.e4c44faf.webm",
+    "m4a": "/media/sfx/sfx.6c1052a4.m4a",
+    "webm": "/media/sfx/sfx.ec106172.webm",
     "duration": 36.55
    }
   },

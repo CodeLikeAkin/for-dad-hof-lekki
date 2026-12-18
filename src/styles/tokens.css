@@ -19,7 +19,7 @@
     --f-display: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
     --f-body: 'Newsreader', 'Newsreader Fallback', Georgia, serif;
     --f-label: 'Poppins', 'Poppins Fallback', Arial, sans-serif;
-    --f-hand: 'Pinyon Script', 'Snell Roundhand', cursive;
+    --f-hand: 'Dancing Script', 'Snell Roundhand', cursive;
 
     --step--1: clamp(0.8rem, 0.77rem + 0.12vw, 0.875rem);
     --step-0: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); /* body ≥ 17px */
