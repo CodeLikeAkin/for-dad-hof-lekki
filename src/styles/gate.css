@@ -1,0 +1,53 @@
+@layer components {
+  .gate {
+    position: fixed; inset: 0; z-index: var(--z-gate);
+    display: grid; place-items: center;
+    background: radial-gradient(90% 60% at 50% 40%, #0e1a2e 0%, var(--ink) 70%);
+    padding: calc(var(--s-4) + var(--safe-t)) var(--gutter) calc(var(--s-4) + var(--safe-b));
+    overflow: auto;
+    transition: opacity 900ms var(--ease-in-out), visibility 0s linear 900ms;
+  }
+  .gate.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+  .gate__grain {
+    position: absolute; inset: -50%; pointer-events: none; opacity: 0.07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain 0.5s steps(3) infinite;
+  }
+  @keyframes grain { 0% { transform: translate(0, 0); } 33% { transform: translate(-3%, 2%); } 66% { transform: translate(2%, -3%); } }
+
+  .gate__inner { position: relative; width: min(100%, 34rem); display: grid; justify-items: center; gap: var(--s-3); text-align: center; max-width: 34rem; }
+  .gate-logo { width: min(62vw, 300px); height: auto; color: var(--gold); overflow: visible; }
+  .gate-logo path {
+    fill: var(--gold); fill-opacity: 0; stroke: var(--gold); stroke-width: 1.1;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    animation: gate-draw 2.2s var(--ease-in-out) forwards, gate-fill 1.4s ease forwards;
+    animation-delay: calc(0.3s + var(--d) * 90ms), calc(1.6s + var(--d) * 70ms);
+  }
+  .gate-logo [data-part='lekki'] path { animation-delay: 2.4s, 3s; }
+  @keyframes gate-draw { to { stroke-dashoffset: 0; } }
+  @keyframes gate-fill { to { fill-opacity: 1; stroke-opacity: 0; } }
+
+  .gate__line {
+    font-family: var(--f-display); font-style: italic; font-size: var(--step-2); color: var(--ivory);
+    opacity: 0; animation: rise 1.2s var(--ease-out) 2.8s forwards;
+  }
+  .gate__choices { display: grid; gap: var(--s-2); justify-items: center; width: 100%; opacity: 0; animation: rise 1.2s var(--ease-out) 3.4s forwards; }
+  .gate__choices .btn--xl { width: min(100%, 22rem); }
+  .gate__pair { display: flex; flex-wrap: wrap; gap: var(--s-1); justify-content: center; }
+  .gate__hint { font-size: 0.95rem; color: var(--text-mute); max-width: 28ch; }
+  .gate__hint em { font-style: italic; color: var(--text-dim); }
+  .gate__archive {
+    font-family: var(--f-label); font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--text-mute); text-decoration: none; padding: 0.8rem; min-height: 48px;
+    opacity: 0; animation: rise 1s ease 4s forwards;
+  }
+  .gate__archive:hover { color: var(--gold); }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gate__grain { animation: none; }
+    .gate-logo path { animation: none; stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
+    .gate__line, .gate__choices, .gate__archive { animation-duration: 0.01s; animation-delay: 0.2s; }
+  }
+  html:not(.js) .gate__line, html:not(.js) .gate__choices { opacity: 1; animation: none; }
+}

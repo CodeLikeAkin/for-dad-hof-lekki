@@ -1,0 +1,63 @@
+@layer tokens {
+  :root {
+    /* palette (Creative B) */
+    --ink: #0a1322;
+    --ink-2: #0f1b2f;
+    --hof: #1e4982;
+    --gold: #e6b56a;
+    --ember: #c46a35;
+    --ivory: #f3ecdf;
+    --dawn: #f7d9a8;
+    --ash: #8e97a6;
+    --petal: #d9a3a0;
+    --text: var(--ivory);
+    --text-dim: #c9c4ba; /* ≥ 9:1 on ink */
+    --text-mute: #a8afbb; /* ≥ 7:1 on ink */
+    --rule: color-mix(in srgb, var(--gold) 55%, transparent);
+
+    /* type */
+    --f-display: 'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif;
+    --f-body: 'Newsreader', 'Newsreader Fallback', Georgia, serif;
+    --f-label: 'Poppins', 'Poppins Fallback', Arial, sans-serif;
+    --f-hand: 'Pinyon Script', 'Snell Roundhand', cursive;
+
+    --step--1: clamp(0.8rem, 0.77rem + 0.12vw, 0.875rem);
+    --step-0: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); /* body ≥ 17px */
+    --step-1: clamp(1.25rem, 1.12rem + 0.6vw, 1.6rem);
+    --step-2: clamp(1.6rem, 1.35rem + 1.2vw, 2.4rem);
+    --step-3: clamp(2.1rem, 1.6rem + 2.4vw, 3.6rem);
+    --step-4: clamp(2.8rem, 2rem + 4vw, 5.6rem);
+    --step-5: clamp(3.6rem, 2.4rem + 6vw, 8rem);
+    --step-6: clamp(6rem, 3rem + 18vw, 22rem);
+
+    /* space */
+    --s-1: 0.5rem;
+    --s-2: 1rem;
+    --s-3: 1.5rem;
+    --s-4: 2.5rem;
+    --s-5: 4rem;
+    --s-6: 6rem;
+    --gutter: clamp(1.25rem, 4vw, 4rem);
+    --maxw: 72rem;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+
+    /* motion */
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --t-fast: 200ms;
+    --t-med: 600ms;
+    --t-slow: 1200ms;
+
+    /* layers (bottom → top) */
+    --z-story: 1;
+    --z-line: 2;
+    --z-gl: 3;
+    --z-chrome: 10;
+    --z-veil: 20;
+    --z-gate: 30;
+
+    /* stable viewport unit (JS sets --vh from innerHeight on width/orientation change only) */
+    --vh: 1svh;
+  }
+}

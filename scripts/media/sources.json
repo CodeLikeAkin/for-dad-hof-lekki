@@ -1,0 +1,144 @@
+{
+  "$comment": "Single source of truth for every media slot. src: URL | local:<path> | null (pending). Run: npm run media:fetch && npm run media:build. To swap in a final asset: put the file in media-src/final/, set src to local:media-src/final/<file>, status to final, rebuild.",
+  "licenses": {
+    "mixkit": "Mixkit Free License (https://mixkit.co/license/)",
+    "hof": "© Heritage of Faith Church. Used with the church's blessing; not for redistribution.",
+    "cc0": "CC0 1.0",
+    "ccby4": "CC BY 4.0",
+    "ccbysa4": "CC BY-SA 4.0",
+    "ccby3": "CC BY 3.0",
+    "original": "Original artwork for this site"
+  },
+  "slots": [
+    { "slot": "thisway.sky", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/1925/1925-720.mp4", "license": "mixkit", "credit": "Mixkit: Waves reaching the shore", "loop": { "start": 2, "len": 10, "xf": 1.5 }, "portrait": true },
+    { "slot": "thisway.ambience", "kind": "audio", "role": "ambience", "status": "placeholder", "layers": [
+        { "src": "https://assets.mixkit.co/active_storage/sfx/1196/1196-preview.mp3", "gain": 0, "credit": "Mixkit: Sea waves loop" },
+        { "src": "https://assets.mixkit.co/active_storage/sfx/2427/2427-preview.mp3", "gain": -8, "credit": "Mixkit: Breeze through the trees" } ],
+      "license": "mixkit", "credit": "Mixkit: Sea waves loop; Breeze through the trees", "loop": { "start": 1, "len": 28, "xf": 3 } },
+
+    { "slot": "walkway.station-1", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_DAD-Hero-Image.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.45], "hero": true },
+    { "slot": "walkway.station-2", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/newman_1.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.35] },
+    { "slot": "walkway.station-3", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/yt_avatar.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.4] },
+    { "slot": "walkway.station-4", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_Lekki-Church-Video-Thumbnail.jpg", "license": "hof", "credit": "Heritage of Faith", "crop": { "x": 0.38, "y": 0.0, "w": 0.29, "h": 1.0 }, "focus": [0.5, 0.35] },
+    { "slot": "walkway.station-5", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_Image-1.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.52, 0.45] },
+    { "slot": "walkway.station-6", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_Stronger_together_banner_with_Dad.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.4] },
+    { "slot": "walkway.station-7", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/pam_Reverend-Peter-Alabi-Teaching-Ministries.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.4] },
+    { "slot": "walkway.station-8", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_Image-4.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.4] },
+    { "slot": "walkway.flowers-1", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/1187/1187-720.mp4", "license": "mixkit", "credit": "Mixkit: White flowers in the breeze", "loop": { "start": 1, "len": 10, "xf": 1.5 }, "portrait": true },
+    { "slot": "walkway.flowers-2", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/34515/34515-720.mp4", "license": "mixkit", "credit": "Mixkit: White rose blooming on black background", "trim": { "start": 0, "len": 12 } },
+    { "slot": "walkway.flowers-still", "kind": "image", "status": "placeholder", "src": "https://assets.mixkit.co/videos/1187/1187-720.mp4", "frameAt": 4, "license": "mixkit", "credit": "Mixkit: White flowers in the breeze" },
+    { "slot": "walkway.dust", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/47285/47285-720.mp4", "license": "mixkit", "credit": "Mixkit: Dust floating on black background", "loop": { "start": 1, "len": 10, "xf": 1.5 } },
+    { "slot": "walkway.music", "kind": "audio", "role": "music", "status": "placeholder", "src": "https://assets.mixkit.co/music/168/168.mp3", "license": "mixkit", "credit": "Mixkit: Staring at the Night Sky" },
+
+    { "slot": "sayings.1", "kind": "audio", "status": "placeholder", "src": null, "note": "Sis Toluwaleyi recording pending" },
+    { "slot": "sayings.2", "kind": "audio", "status": "placeholder", "src": null, "note": "Bro Beloved recording pending" },
+    { "slot": "sayings.3", "kind": "audio", "status": "placeholder", "src": null, "note": "Mr Kehinde Adeboboye recording pending" },
+    { "slot": "sayings.4", "kind": "audio", "status": "placeholder", "src": null, "note": "Dr Sharon Adeshina recording pending" },
+    { "slot": "sayings.5", "kind": "audio", "status": "placeholder", "src": null, "note": "Bro Lekan Akinbule recording pending" },
+    { "slot": "sayings.6", "kind": "audio", "status": "placeholder", "src": null, "note": "Bro Tobi Terry recording pending" },
+    { "slot": "sayings.chorus", "kind": "audio", "role": "sfx", "status": "placeholder", "src": "https://assets.mixkit.co/active_storage/sfx/659/659-preview.mp3", "license": "mixkit", "credit": "Mixkit: Huge choir echo swell" },
+    { "slot": "sayings.dad", "kind": "youtube", "status": "placeholder", "youtube": { "id": "JlzeXF1HKX8", "start": 541, "end": 549 }, "poster": "local:media-src/yt/yt_JlzeXF1HKX8.jpg", "posterFocus": 0.77, "license": "hof", "credit": "Heritage of Faith (YouTube @OfficialPeterAlabi)", "note": "DAD: 'The Bible says walk… We don't fall in love. We walk in love. We walk.' (How to Walk in Love Even When People Hurt You)" },
+    { "slot": "sayings.roomtone", "kind": "audio", "role": "ambience", "status": "placeholder", "src": "https://assets.mixkit.co/active_storage/sfx/3080/3080-preview.mp3", "license": "mixkit", "credit": "Mixkit: Cinematic room tone", "loop": { "start": 2, "len": 30, "xf": 3 } },
+
+    { "slot": "lamps.lesson-1", "kind": "video", "status": "placeholder", "src": null, "note": "Lessons from our Father interview pending; poster only", "poster": { "src": "local:media-src/dad/hof_Image-4.jpg", "aspect": "2:3", "focus": [0.67, 0.4], "license": "hof", "credit": "Heritage of Faith" }},
+    { "slot": "lamps.lesson-2", "kind": "video", "status": "placeholder", "src": null, "note": "poster only", "poster": { "src": "https://assets.mixkit.co/videos/44049/44049-720.mp4", "frameAt": 6, "aspect": "2:3", "focus": [0.5, 0.5], "grade": "warm", "license": "mixkit", "credit": "Mixkit: Close up shot of a professional condenser microphone" }},
+    { "slot": "lamps.lesson-3", "kind": "video", "status": "placeholder", "src": null, "note": "poster only", "poster": { "src": "local:media-src/dad/hof_DAD-Hero-Image.jpg", "aspect": "2:3", "focus": [0.9, 0.45], "license": "hof", "credit": "Heritage of Faith" }},
+    { "slot": "lamps.word-1", "kind": "youtube", "status": "placeholder", "youtube": { "id": "icHIdL0oytw", "start": 120, "end": 177 }, "poster": "local:media-src/yt/yt_icHIdL0oytw.jpg", "posterFocus": 0.8, "license": "hof", "credit": "Heritage of Faith (YouTube @OfficialPeterAlabi)", "note": "'What you are called to is not less. It's just different.'" },
+    { "slot": "lamps.word-2", "kind": "youtube", "status": "placeholder", "youtube": { "id": "2WSnwqYS2PA", "start": 176, "end": 238 }, "poster": "local:media-src/yt/yt_2WSnwqYS2PA.jpg", "posterFocus": 0.79, "license": "hof", "credit": "Heritage of Faith (YouTube @OfficialPeterAlabi)", "note": "'The lines always fall in pleasant places for me… you have an unfair advantage.'" },
+    { "slot": "lamps.word-3", "kind": "youtube", "status": "placeholder", "youtube": { "id": "9ml_YP5rfss", "start": 99, "end": 160 }, "poster": "local:media-src/yt/yt_9ml_YP5rfss.jpg", "posterFocus": 0.24, "license": "hof", "credit": "Heritage of Faith (YouTube @OfficialPeterAlabi)", "note": "'God is not moved by your ordinariness…' (Worry Will Keep You Small)" },
+    { "slot": "lamps.smile-1", "kind": "youtube", "status": "placeholder", "youtube": { "id": "jpzMntzXOF4", "start": 26, "end": 76 }, "poster": "local:media-src/yt/yt_jpzMntzXOF4.jpg", "posterFocus": 0.79, "license": "hof", "credit": "Heritage of Faith (YouTube @OfficialPeterAlabi)", "note": "Warm humour with congregation laughter ('it's the other people that heard it'); stands in until bloopers arrive" },
+    { "slot": "lamps.smile-2", "kind": "video", "status": "placeholder", "src": null, "note": "Blooper pending; poster only", "poster": { "src": "local:media-src/dad/hof_Lekki-Church-Video-Thumbnail.jpg", "crop": { "x": 0.39, "y": 0, "w": 0.27, "h": 1}, "aspect": "2:3", "focus": [0.5, 0.4], "license": "hof", "credit": "Heritage of Faith" }},
+    { "slot": "lamps.flame", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/20661/20661-720.mp4", "license": "mixkit", "credit": "Mixkit: Lamp burning in the wind", "loop": { "start": 2, "len": 8, "xf": 1.2 } },
+    { "slot": "lamps.candle", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/3458/3458-720.mp4", "license": "mixkit", "credit": "Mixkit: Candle lighting in the dark", "trim": { "start": 0, "len": 10 } },
+    { "slot": "lamps.music", "kind": "audio", "role": "music", "status": "placeholder", "src": "https://assets.mixkit.co/music/797/797.mp3", "license": "mixkit", "credit": "Mixkit: Forever in My Heart" },
+
+    { "slot": "witnesses.1", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.2", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.3", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.4", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.5", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.6", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.7", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.8", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.9", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.10", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.11", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.12", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.kids", "kind": "video", "status": "placeholder", "src": null },
+    { "slot": "witnesses.backplate", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/29425/29425-720.mp4", "license": "mixkit", "credit": "Mixkit: Candles burning in a Church", "loop": { "start": 1, "len": 10, "xf": 1.5 }, "blur": 6 },
+    {"slot": "witnesses.plate-1", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/3977/3977-720.mp4", "license": "mixkit", "credit": "Mixkit: View of a window with a curtain", "loop": {"start": 1, "len": 8, "xf": 1.5}, "portrait": true, "focusX": 0.5},
+    {"slot": "witnesses.plate-2", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/17426/17426-720.mp4", "license": "mixkit", "credit": "Mixkit: Candles in the dark", "loop": {"start": 2, "len": 8, "xf": 1.5}, "portrait": true, "focusX": 0.45, "blur": 2},
+    {"slot": "witnesses.plate-3", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/17384/17384-720.mp4", "license": "mixkit", "credit": "Mixkit: Turning the pages by night", "loop": {"start": 1, "len": 8, "xf": 1.5}, "vf": "hue=s=0.3,colorbalance=rs=0.1:gs=0.03:bs=-0.1:rm=0.08:bm=-0.08,eq=brightness=-0.03", "portrait": true, "focusX": 0.5},
+    {"slot": "witnesses.plate-4", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/24621/24621-720.mp4", "license": "mixkit", "credit": "Mixkit: Golden glow on a microphone", "loop": {"start": 0.5, "len": 6.5, "xf": 1.2}, "portrait": true, "focusX": 0.6},
+    { "slot": "witnesses.music", "kind": "audio", "role": "music", "status": "placeholder", "src": "https://assets.mixkit.co/music/584/584.mp3", "license": "mixkit", "credit": "Mixkit: Rest Now", "trim": { "start": 0, "len": 150 } },
+
+    { "slot": "film.cut3", "kind": "video", "status": "placeholder", "recipe": "reel", "license": "hof", "credit": "Placeholder reel from Heritage of Faith photos; Mixkit footage and music" },
+    { "slot": "film.full", "kind": "video", "status": "placeholder", "recipe": "reel", "license": "hof", "credit": "Placeholder reel (final: external host)" },
+    { "slot": "film.poster", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_DAD-Hero-Image.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.45] },
+
+    { "slot": "father.voice", "kind": "audio", "status": "placeholder", "src": null, "note": "Mrs Olufunmi Michael recording pending" },
+    { "slot": "father.drone", "kind": "audio", "role": "ambience", "status": "placeholder", "src": "https://cdn.freesound.org/previews/81/81030_649468-hq.mp3", "license": "ccby4", "credit": "Cello Bass Drone 1 by juskiddink (freesound.org/s/81030), CC BY 4.0", "loop": { "start": 1, "len": 16, "xf": 3 } },
+    { "slot": "father.ink", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/492/492-720.mp4", "license": "mixkit", "credit": "Mixkit: Expanding black ink forming oval", "trim": { "start": 0, "len": 8 } },
+
+    { "slot": "song.audio", "kind": "audio", "role": "song", "status": "placeholder", "src": "https://cdn.freesound.org/previews/494/494704_10136739-hq.mp3", "license": "cc0", "credit": "African choir with percussion playing outdoor by z-dart (freesound.org/s/494704), CC0", "peaks": true },
+    { "slot": "song.still", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_Image-3-1.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.45] },
+
+    { "slot": "table.still", "kind": "image", "status": "placeholder", "src": "https://assets.mixkit.co/videos/5109/5109-1080.mp4", "frameAt": 3, "license": "mixkit", "credit": "Mixkit: Cake with burning candles in the dark" },
+    { "slot": "table.cake", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/5109/5109-720.mp4", "license": "mixkit", "credit": "Mixkit: Cake with burning candles in the dark", "loop": { "start": 1, "len": 8, "xf": 1.2 } },
+    { "slot": "table.candles", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/48643/48643-720.mp4", "license": "mixkit", "credit": "Mixkit: Wax dripping down birthday candles", "trim": { "start": 0, "len": 10 } },
+    { "slot": "table.pen", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/50703/50703-720.mp4", "license": "mixkit", "credit": "Mixkit: Calligrapher writing Congrats with fountain pen", "trim": { "start": 0, "len": 10 } },
+    { "slot": "table.gift-fragrance", "kind": "image", "status": "placeholder", "src": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Flacon_%C3%A0_parfum_globulaire_aplati.jpg", "license": "ccby4", "credit": "Flacon à parfum globulaire aplati, Wikimedia Commons, CC BY 4.0", "grade": "moody" },
+    { "slot": "table.gift-cufflinks", "kind": "image", "status": "placeholder", "src": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Cufflinks_in_gold_doublet.jpg", "license": "ccbysa4", "credit": "Cufflinks in gold doublet by Toxophilus, Wikimedia Commons, CC BY-SA 4.0", "grade": "moody" },
+    { "slot": "table.gift-journal", "kind": "image", "status": "placeholder", "src": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Fountain_pen_writing_%28literacy%29.jpg", "license": "ccbysa4", "credit": "Fountain pen writing (literacy) by Petar Milošević, Wikimedia Commons, CC BY-SA 4.0", "grade": "moody" },
+    { "slot": "table.gift-wallet", "kind": "image", "status": "placeholder", "src": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Leather_bi-fold_wallet_by_Eugene_Pik_%282021%29_04.jpg", "license": "ccbysa4", "credit": "Leather bi-fold wallet by Eugene Pik, Wikimedia Commons, CC BY-SA 4.0", "grade": "moody" },
+    { "slot": "table.basket", "kind": "image", "status": "placeholder", "src": "https://upload.wikimedia.org/wikipedia/commons/7/74/Woven_Basket_03.jpg", "license": "cc0", "credit": "Woven Basket 03 by PagesAndPathsPH, Wikimedia Commons, CC0", "grade": "moody" },
+    { "slot": "table.murmur", "kind": "audio", "role": "ambience", "status": "placeholder", "src": "https://assets.mixkit.co/active_storage/sfx/350/350-preview.mp3", "license": "mixkit", "credit": "Mixkit: People coming into church", "loop": { "start": 3, "len": 40, "xf": 4 } },
+
+    { "slot": "turn.front", "kind": "image", "status": "placeholder", "recipe": "doors", "license": "original", "credit": "Drawn for this site (matches the Film doors)" },
+    { "slot": "turn.walls", "kind": "image", "status": "placeholder", "recipe": "walls", "license": "hof", "credit": "Heritage of Faith; Mixkit" },
+    { "slot": "turn.back", "kind": "image", "status": "placeholder", "recipe": "crowd", "license": "hof", "credit": "Heritage of Faith members, montage" },
+    { "slot": "turn.video", "kind": "video", "status": "placeholder", "recipe": "crowd-pan", "license": "hof", "credit": "Heritage of Faith members, slow pan across a montage (placeholder for the walk-behind shout-out)" },
+    { "slot": "turn.feet", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/15997/15997-720.mp4", "license": "mixkit", "credit": "Mixkit: People feet walking", "loop": { "start": 1, "len": 8, "xf": 1.2 } },
+    { "slot": "turn.flare", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/48494/48494-720.mp4", "license": "mixkit", "credit": "Mixkit: Sunlight flare overlay", "loop": { "start": 0.5, "len": 8, "xf": 1.5 } },
+    { "slot": "turn.music", "kind": "audio", "role": "music", "status": "placeholder", "src": "https://assets.mixkit.co/music/955/955.mp3", "license": "mixkit", "credit": "Mixkit: I Believe 2" },
+
+    { "slot": "prayer.voice", "kind": "audio", "status": "placeholder", "src": null, "note": "Recorded on the day" },
+    { "slot": "prayer.closing", "kind": "audio", "status": "placeholder", "src": null },
+    { "slot": "prayer.flame", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/48919/48919-720.mp4", "license": "mixkit", "credit": "Mixkit: Candle flame on black background closeup", "loop": { "start": 1, "len": 8, "xf": 1.2 } },
+    {"slot": "prayer.still", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/hof_Image-1.jpg", "crop": {"x": 0, "y": 0.44, "w": 0.56, "h": 0.56}, "grade": "warm", "license": "hof", "credit": "Heritage of Faith"},
+
+    { "slot": "heritage.sunrise", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/1086/1086-720.mp4", "license": "mixkit", "credit": "Mixkit: Sunrise on the ocean", "loop": { "start": 1, "len": 10, "xf": 1.5 }, "portrait": true },
+    { "slot": "heritage.mum", "kind": "image", "status": "placeholder", "src": "local:media-src/dad/newman_2.jpg", "license": "hof", "credit": "Heritage of Faith", "focus": [0.5, 0.35] },
+    { "slot": "heritage.birds", "kind": "audio", "role": "ambience", "status": "placeholder", "src": "https://assets.mixkit.co/active_storage/sfx/2467/2467-preview.mp3", "license": "mixkit", "credit": "Mixkit: Morning birds singing", "loop": { "start": 5, "len": 30, "xf": 3 } }
+  ],
+  "reel": {
+    "music": "https://assets.mixkit.co/music/168/168.mp3",
+    "clips": [
+      { "src": "https://assets.mixkit.co/videos/17384/17384-720.mp4", "start": 1, "len": 6, "credit": "Mixkit: Turning the pages by night" },
+      { "src": "https://assets.mixkit.co/videos/22192/22192-720.mp4", "start": 1, "len": 6, "credit": "Mixkit: Candle burning next to a Bible" }
+    ],
+    "photos": ["hof_DAD-Hero-Image.jpg", "hof_Image-4.jpg", "pam_Reverend-Peter-Alabi-Teaching-Ministries.jpg", "hof_Stronger_together_banner_with_Dad.jpg", "hof_Image-1.jpg", "hof_Image-3-1.jpg", "hof_People-2-Updated.jpg", "yt_avatar.jpg"]
+  },
+  "sfx": [
+    { "name": "breath", "src": "https://assets.mixkit.co/active_storage/sfx/2674/2674-preview.mp3", "start": 0, "len": 4.5, "gain": -4, "fadeOut": 1.5, "credit": "Mixkit: Heavenly swell" },
+    { "name": "step", "src": "https://assets.mixkit.co/active_storage/sfx/542/542-preview.mp3", "start": "auto", "len": 0.45, "gain": -6, "credit": "Mixkit: Footsteps on heels on the pavement" },
+    { "name": "shimmer", "src": "https://assets.mixkit.co/active_storage/sfx/2628/2628-preview.mp3", "start": 0, "len": 2.2, "gain": -10, "fadeOut": 0.8, "credit": "Mixkit: Relaxing harp sweep" },
+    { "name": "wick", "src": "https://assets.mixkit.co/active_storage/sfx/2590/2590-preview.mp3", "start": "auto", "len": 1.4, "gain": -8, "fadeOut": 0.5, "credit": "Mixkit: Fire match lighting" },
+    { "name": "door", "src": "https://assets.mixkit.co/active_storage/sfx/193/193-preview.mp3", "start": 0, "len": 3.0, "gain": -6, "reverb": 2.5, "credit": "Mixkit: Old church door open" },
+    { "name": "projector", "src": "https://assets.mixkit.co/active_storage/sfx/3013/3013-preview.mp3", "start": "auto", "len": 0.7, "gain": -8, "credit": "Mixkit: Projector start/stop" },
+    { "name": "paper", "src": "https://assets.mixkit.co/active_storage/sfx/1530/1530-preview.mp3", "start": 0, "len": 1.0, "gain": -8, "credit": "Mixkit: Paper slide" },
+    { "name": "crowd", "mix": [
+        { "src": "https://assets.mixkit.co/active_storage/sfx/543/543-preview.mp3", "start": 0, "delay": 0, "gain": -4, "pan": -0.4 },
+        { "src": "https://assets.mixkit.co/active_storage/sfx/543/543-preview.mp3", "start": 2.3, "delay": 0.8, "gain": -6, "pan": 0.5 },
+        { "src": "https://assets.mixkit.co/active_storage/sfx/350/350-preview.mp3", "start": 10, "delay": 0.5, "gain": -2, "pan": 0 },
+        { "src": "https://assets.mixkit.co/active_storage/sfx/2265/2265-preview.mp3", "start": 0, "delay": 5.5, "gain": -9, "pan": 0.3 } ],
+      "len": 10, "fadeIn": 4, "fadeOut": 2, "gain": -3, "credit": "Mixkit: Footsteps in a tunnel loop; People coming into church; Happy child laughing" },
+    { "name": "amen", "src": "https://cdn.freesound.org/previews/251/251475_1648170-hq.mp3", "start": 0, "len": 8, "gain": -3, "fadeOut": 2, "license": "ccby4", "credit": "choir Amen 01 by klankbeeld (freesound.org/s/251475), CC BY 4.0" }
+  ],
+  "motif": {
+    "samples": "https://tonejs.github.io/audio/salamander/",
+    "license": "ccby3",
+    "credit": "Salamander Grand Piano by Alexander Holm, CC BY 3.0 (via tonejs.github.io)",
+    "fallback": { "src": "https://assets.mixkit.co/music/168/168.mp3", "credit": "Mixkit: Staring at the Night Sky" }
+  }
+}

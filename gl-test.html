@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- E2 dev harness for src/gl/** (stage + goldline). Not part of the site build. Safe to delete.
+     Usage: npm run dev → /gl-test.html?tier=2&scene=walkway&p=0.6&shot=flame -->
+<html lang="en" data-tier="2" data-scene="gate">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>gl-test</title>
+    <style>
+      html, body { margin: 0; background: #0a1322; color: #f3ece0; font: 17px/1.5 Georgia, serif; }
+      #gl { position: fixed; inset: 0; width: 100vw; height: 100lvh; pointer-events: none; z-index: 40; }
+      #goldline { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 3; }
+      section { min-height: 100vh; position: relative; z-index: 2; display: grid; place-items: center; }
+      .bg { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: -1;
+            filter: saturate(var(--g-sat)) sepia(var(--g-sepia)) brightness(var(--g-bright)); }
+      #logo { width: min(70vw, 420px); color: #e6b56a; }
+      .lamps { display: flex; gap: 8vw; }
+      .lamps span { width: 40px; height: 60px; border: 1px solid #e6b56a; }
+      #hud { position: fixed; left: 8px; top: 8px; z-index: 60; font: 12px monospace; background: #0008; padding: 4px 6px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <svg id="goldline"></svg>
+    <div id="hud">…</div>
+    <section id="s-thisway"><div class="bg" style="background-image:url(/media-src/dad/hof_DAD-Hero-Image.jpg)"></div><div id="logo-host"></div></section>
+    <section id="s-walkway"><div class="bg" style="background-image:url(/media-src/dad/hof_Image-1.jpg)"></div><p data-line="walkway:1">The walkway</p></section>
+    <section id="s-lamps"><div class="lamps" id="lamps"><span data-line></span><span data-line></span><span data-line></span><span data-line></span></div></section>
+    <section id="s-prayer"><p>A Father's Prayer</p></section>
+    <section id="s-heritage"><div id="logo2-host"></div></section>
+    <script type="module">
+      import '/src/gl/fallback.css';
+      import { bus } from '/src/core/bus.ts';
+      import { probeTier } from '/src/gl/probe.ts';
+
+      const q = new URLSearchParams(location.search);
+      const hud = document.getElementById('hud');
+      const errors = [];
+      addEventListener('error', (e) => errors.push(String(e.message)));
+      addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+      const log = (...a) => { console.log('[gl-test]', ...a); hud.textContent = a.join(' '); };
+
+      const svgText = await (await fetch('/hof-lekki-logo-current.svg')).text();
+      document.getElementById('logo-host').innerHTML = svgText.replace('<svg', '<svg id="logo"');
+      document.getElementById('logo2-host').innerHTML = svgText.replace('<svg', '<svg id="logo2" data-goldline="rewrite" style="width:min(70vw,420px);color:#e6b56a"');
+      const logo = document.getElementById('logo');
+
+      const tier = probeTier({ saveData: false, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+      document.documentElement.dataset.tier = String(tier);
+      bus.emit('mode', { sound: false, autoplay: false, reducedMotion: false, saveData: false, tier });
+      bus.on('gl:tier', ({ tier }) => { document.documentElement.dataset.tier = String(tier); log('gl:tier', tier); });
+      bus.on('light:pooled', ({ count }) => log('pooled', count));
+
+      const { createGoldline } = await import('/src/gl/goldline.ts');
+      const line = createGoldline(document.getElementById('goldline'), logo, bus);
+      let stage = null;
+      if (tier > 0) {
+        const { createStage } = await import('/src/gl/stage.ts');
+        stage = await createStage(document.getElementById('gl'), bus, tier);
+      }
+      window.__gl = { stage, line, bus };
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const setScene = (id, p = 0) => {
+        document.documentElement.dataset.scene = id;
+        document.documentElement.style.setProperty('--scene-p', String(p));
+        bus.emit('scene:enter', { id, dir: 1 });
+        bus.emit('scene:progress', { id, p });
+      };
+
+      const shot = q.get('shot') || 'walkway';
+      log('tier', tier, 'shot', shot);
+      if (shot === 'unspool') {
+        setScene('thisway', 0.2);
+        line.unspool(Number(q.get('p') ?? 0.5));
+      } else if (shot === 'walkway') {
+        line.unspool(1);
+        setScene('walkway', Number(q.get('p') ?? 0.6));
+        line.setMode('floor', null);
+        for (let i = 0; i < 6; i++) { stage?.gather(60 + i * 50, 200 + i * 40); await wait(120); }
+      } else if (shot === 'lamps') {
+        line.unspool(1);
+        setScene('lamps', 0.5);
+        line.setMode('thread', document.getElementById('lamps'));
+        document.getElementById('s-lamps').scrollIntoView();
+      } else if (shot === 'flame') {
+        line.unspool(1);
+        for (let i = 0; i < 20; i++) stage?.gather(Math.random() * innerWidth, Math.random() * innerHeight);
+        setScene('prayer', 0.5);
+        line.setMode('hidden');
+        await wait(1400);
+        stage?.flame(Number(q.get('p') ?? 0.7));
+      } else if (shot === 'ring') {
+        line.unspool(1);
+        document.getElementById('s-heritage').scrollIntoView();
+        setScene('heritage', 0.6);
+        stage?.flame(0.8);
+        await wait(100);
+        stage?.flame(1, { ring: document.getElementById('logo2').getBoundingClientRect() });
+        line.rewrite(Number(q.get('p') ?? 0.5));
+      } else if (shot === 'turn') {
+        setScene('turn', 0.5);
+        await stage?.turnPlates({ front: '/media-src/dad/hof_Image-3-1.jpg', back: '/media-src/dad/hof_DAD-Hero-Image.jpg' });
+        const tp = Number(q.get('p') ?? 0.5);
+        for (let i = 0; i <= 20; i++) { stage?.turn((tp * i) / 20); await wait(30); }
+      }
+      await wait(1500);
+      const U = window.__glu; if (U) console.log('[gl-test] flame', JSON.stringify({fa:U.flameU.uFlameA.value, ra:U.flameU.uRingA.value, rr:U.flameU.uRingR.value, rp:U.flameU.uRingPos.value, sa:U.flameU.uSunA.value, sp:U.flameU.uSunPos.value}));
+      log('done', 'errors:', errors.length, errors.join(' | '), 'opaque', stage?.opaque, 'tier', stage?.tier);
+      document.title = errors.length ? 'ERR' : 'DONE';
+    </script>
+  </body>
+</html>

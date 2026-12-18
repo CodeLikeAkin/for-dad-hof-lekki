@@ -1,0 +1,213 @@
+/**
+ * The experience. Loaded (prefetched) while the gate is up; started by the gate choice.
+ * Builds every available scene, wires scroll + chrome + director, then layers in the
+ * optional modules (gold line, WebGL stage, audio engine) without ever blocking on them.
+ */
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { bus, type Mode, type SceneId, type Tier, SCENE_ORDER } from './core/bus';
+import { fx } from './core/fx';
+import { initScroll, registerScene, jumpTo, refresh, hasScene, currentScene, sceneP } from './core/scroll';
+import { initLoops } from './core/assets';
+import { mountChrome } from './core/chrome';
+import { createDirector, type Director } from './core/director';
+import { openArchive, closeArchive, archiveOpen } from './core/archive';
+import { story } from './content/story';
+import { SCENES } from './scenes';
+import { isCorridor, type Ctx } from './scenes/kit';
+import type { LineMode } from './core/contracts';
+import type { GateChoice } from './main';
+
+/* E2's tier-0 look (CSS grain, vignette, flame) ships with the app when present. */
+import.meta.glob('./gl/fallback.css', { eager: true });
+
+interface Prefs {
+  reducedMotion: boolean;
+  saveData: boolean;
+  forceTier?: Tier;
+}
+
+let director: Director | null = null;
+let started = false;
+
+export function archiveOnly(prefs: Prefs) {
+  void prefs;
+  openArchive(story);
+}
+
+export async function start(o: { choice: GateChoice; ctx: AudioContext | null; prefs: Prefs; primeAudio: () => AudioContext | null }) {
+  if (started) return;
+  started = true;
+  const { choice, prefs } = o;
+  const initialHash = location.hash.slice(1) as SceneId; // read before scenes rewrite the hash
+  const mode: Mode = {
+    sound: choice !== 'quiet',
+    autoplay: choice === 'walk',
+    reducedMotion: prefs.reducedMotion,
+    saveData: prefs.saveData,
+    tier: 0,
+  };
+  fx.mode = mode;
+  const html = document.documentElement;
+  html.dataset.mode = choice;
+  html.dataset.sound = mode.sound ? '1' : '0';
+
+  /* 1. scroll + scenes */
+  initScroll({ reducedMotion: prefs.reducedMotion });
+  initLoops({ saveData: prefs.saveData });
+  const mm = gsap.matchMedia();
+  const ctx: Ctx = { story, mm };
+  const host = document.getElementById('story')!;
+  const built: { id: SceneId; el: HTMLElement }[] = [];
+  for (const s of SCENES) {
+    try {
+      if (!s.available(story)) continue;
+      const el = s.build(ctx);
+      host.append(el);
+      built.push({ id: s.id, el });
+    } catch (e) {
+      console.error(`[app] scene ${s.id} failed to build`, e);
+    }
+  }
+  for (const { id, el } of built) {
+    const section = el.tagName === 'SECTION' ? el : el.querySelector<HTMLElement>('section.scene')!;
+    registerScene(id, section, SCENES.find((s) => s.id === id)!.layout);
+  }
+  for (const { id, el } of built) {
+    try {
+      SCENES.find((s) => s.id === id)!.mount(ctx, el);
+    } catch (e) {
+      console.error(`[app] scene ${id} failed to mount`, e);
+    }
+  }
+  host.hidden = false;
+  refresh();
+
+  /* 2. chrome + director */
+  const setSound = (on: boolean) => {
+    if (on) {
+      const c = fx.ctx ?? o.primeAudio(); // inside the toggle's tap
+      fx.loadAudio(c).then((a) => a?.setEnabled(true));
+    } else fx.audio?.setEnabled(false);
+    fx.mode = { ...fx.mode, sound: on };
+    html.dataset.sound = on ? '1' : '0';
+    bus.emit('sound', { on });
+    bus.emit('mode', fx.mode);
+  };
+  const toArchive = () => openArchive(story);
+  mountChrome({ scenes: SCENES, onSound: setSound, onArchive: toArchive, director: () => director });
+  director = createDirector(SCENES, ctx);
+  html.classList.add('is-in');
+
+  document.addEventListener('click', (e) => {
+    const t = (e.target as Element).closest<HTMLElement>('[data-action]');
+    if (!t || t.closest('#chrome')) return;
+    if (t.dataset.action === 'archive') {
+      e.preventDefault();
+      director?.pause('user');
+      toArchive();
+    } else if (t.dataset.action === 'again') {
+      jumpTo('thisway').then(() => fx.mode.autoplay && director?.start());
+    }
+  });
+  addEventListener('popstate', () => {
+    if (location.hash !== '#archive' && archiveOpen()) closeArchive();
+    else if (location.hash === '#archive' && !archiveOpen()) toArchive();
+  });
+
+  /* grade hooks for E2 (fallback.css + stage): html[data-scene] and --scene-p */
+  let cur: SceneId = 'gate';
+  let pending = -1;
+  const mirror = (id: SceneId) => {
+    cur = id;
+    html.dataset.scene = id;
+  };
+  bus.on('scene:enter', ({ id }) => mirror(id));
+  // The first scene can enter while scenes are mounting, before this listener exists.
+  const first = currentScene();
+  if (first) {
+    mirror(first);
+    html.style.setProperty('--scene-p', sceneP(first).toFixed(3));
+  }
+  bus.on('scene:progress', ({ id, p }) => {
+    if (id !== cur) return;
+    if (pending < 0) requestAnimationFrame(() => {
+      html.style.setProperty('--scene-p', pending.toFixed(3));
+      pending = -1;
+    });
+    pending = p;
+  });
+
+  bus.emit('mode', mode);
+
+  /* 3. deep link */
+  const hash = initialHash;
+  history.scrollRestoration = 'manual';
+  // ?enter=quiet starts before window load; ScrollTrigger's load-time refresh would undo the jump.
+  if (document.readyState !== 'complete') await new Promise((r) => addEventListener('load', r, { once: true }));
+  if (hash && SCENE_ORDER.includes(hash) && hasScene(hash) && hash !== 'thisway') await jumpTo(hash);
+  else window.scrollTo(0, 0);
+
+  /* 4. optional layers: never block the walk */
+  // The gold line's route per scene: one table, applied on every enter and again once the
+  // line has loaded (an enter that fired before it existed would otherwise be lost).
+  // Within a scene, sayings (underline per item) and lamps (thread per lamp) steer it further.
+  const q1 = (sel: string) => document.querySelector(sel);
+  const activeLamp = () => {
+    const i = Array.from(document.querySelectorAll('.lp-dot')).findIndex((d) => d.hasAttribute('aria-current'));
+    return document.querySelectorAll('.lp-card')[Math.max(0, i)] ?? null;
+  };
+  const route: Record<SceneId, () => [LineMode, Element | null]> = {
+    gate: () => ['hidden', null],
+    thisway: () => ['floor', q1('.tw-thisway')],
+    walkway: () => (isCorridor() ? ['floor', q1('.wk-vanish')] : ['hidden', null]),
+    sayings: () => {
+      const lit = q1('.sy-item[data-lit] .sy-phrase');
+      return lit ? ['underline', lit] : ['hidden', null];
+    },
+    lamps: () => ['thread', activeLamp()],
+    witnesses: () => ['hidden', null],
+    film: () => ['hidden', null],
+    father: () => ['floor', q1('.fa-anchor')],
+    song: () => ['hidden', null],
+    table: () => ['hidden', null],
+    turn: () => ['hidden', null],
+    prayer: () => ['hidden', null],
+    heritage: () => ['rewrite', q1('.he-logo')],
+  };
+  const applyRoute = (id: SceneId) => {
+    const g = fx.goldline;
+    if (!g) return;
+    const [m, a] = route[id]();
+    g.setMode(m, a);
+    if (id === 'thisway') g.unspool(Math.min(1, sceneP('thisway') / 0.32));
+    if (id === 'heritage') g.rewrite(Math.min(1, sceneP('heritage') / 0.5));
+  };
+  bus.on('scene:enter', ({ id }) => applyRoute(id));
+  const overlay = document.getElementById('goldline') as unknown as SVGSVGElement | null;
+  const logo = document.querySelector<SVGSVGElement>('.tw-logo');
+  if (overlay && logo)
+    fx.loadGoldline(overlay, logo).then(() => {
+      fx.goldline?.refresh();
+      applyRoute(currentScene() ?? 'thisway');
+    });
+  ScrollTrigger.addEventListener('refresh', () => fx.goldline?.refresh());
+
+  if (mode.sound) fx.loadAudio(o.ctx).then((a) => a?.setEnabled(true));
+  else if (o.ctx) fx.loadAudio(o.ctx).then((a) => a?.setEnabled(false));
+
+  fx.probe({ saveData: prefs.saveData, reducedMotion: prefs.reducedMotion, force: prefs.forceTier }).then(async (tier) => {
+    const canvas = document.getElementById('gl') as HTMLCanvasElement | null;
+    let t: Tier = tier;
+    if (tier > 0 && canvas) {
+      const stage = await fx.loadStage(canvas, tier);
+      t = stage ? stage.tier : 0;
+    } else t = 0;
+    html.dataset.tier = String(t);
+    fx.mode = { ...fx.mode, tier: t };
+    bus.emit('mode', fx.mode);
+  });
+
+  /* 5. lean back */
+  if (mode.autoplay) setTimeout(() => director?.start(), 1200);
+}

@@ -1,0 +1,189 @@
+/*
+ * E2: grade variables (all tiers) + the tier-0 look (no WebGL).
+ * Import once, early (E1: app entry). Depends on E1 setting:
+ *   html[data-tier="0|1|2|3"], html[data-scene="<SceneId>"], and --scene-p (0..1) on :root.
+ * At tier ≥1 the stage writes --g-sat/--g-sepia/--g-bright inline on :root (interpolated),
+ * which overrides the per-scene defaults below.
+ *
+ * Media usage (E1, on leaf media only, never on a preserve-3d parent):
+ *   filter: saturate(var(--g-sat)) sepia(var(--g-sepia)) brightness(var(--g-bright));
+ */
+
+@property --g-leak-x { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --g-leak-y { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+@property --g-leak-a { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --g-vig { syntax: '<number>'; inherits: true; initial-value: 0.5; }
+@property --g-rim { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --g-sun { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+:root {
+  --g-sat: 1;
+  --g-sepia: 0;
+  --g-bright: 1;
+  /* tier-0 overlay inputs */
+  --g-leak-x: 50%;
+  --g-leak-y: 50%;
+  --g-leak-rgb: 230 181 106; /* Lamp Gold */
+  --g-leak-a: 0;
+  --g-leak-r: 45%;
+  --g-lift: rgb(10 19 34 / 0.18);
+  --g-vig: 0.55;
+  --g-rim: 0;
+  --g-p: var(--scene-p, 0);
+  --g-sun: 0;
+  transition: --g-leak-x 1.2s, --g-leak-y 1.2s, --g-leak-a 1.2s, --g-vig 1.2s, --g-rim 1.2s;
+}
+
+/* Per-scene defaults (mirror src/gl/grades.ts "from" values). */
+html[data-scene='gate'] { --g-sat: .5; --g-sepia: 0; --g-bright: .85; --g-leak-a: 0; --g-vig: .6; --g-lift: rgb(10 19 34 / .25); }
+html[data-scene='thisway'] { --g-sat: .55; --g-sepia: 0; --g-bright: .9; --g-leak-x: 50%; --g-leak-y: 105%; --g-leak-rgb: 247 217 168; --g-leak-a: calc(.08 + .1 * var(--g-p)); --g-leak-r: 60%; --g-lift: rgb(30 73 130 / .1); }
+html[data-scene='walkway'] {
+  --g-sat: calc(.6 + .35 * var(--g-p)); --g-sepia: calc(.15 * var(--g-p)); --g-bright: calc(.9 + .1 * var(--g-p));
+  --g-leak-x: 50%; --g-leak-y: 42%; --g-leak-a: calc(.06 + .16 * var(--g-p)); --g-leak-r: 32%; --g-vig: .5;
+  --g-lift: rgb(30 73 130 / .06);
+}
+html[data-scene='sayings'] { --g-sat: .7; --g-sepia: .2; --g-bright: .9; --g-leak-x: 50%; --g-leak-y: -10%; --g-leak-a: .1; --g-leak-r: 50%; --g-vig: .7; --g-lift: rgb(196 106 53 / .05); }
+html[data-scene='lamps'] { --g-sat: .85; --g-sepia: .25; --g-bright: .95; --g-leak-x: 50%; --g-leak-y: 45%; --g-leak-rgb: 196 106 53; --g-leak-a: .14; --g-leak-r: 35%; --g-vig: .65; --g-lift: rgb(196 106 53 / .05); }
+html[data-scene='witnesses'] { --g-sat: .9; --g-sepia: .1; --g-bright: 1; --g-leak-a: 0; --g-vig: .55; --g-rim: calc(.25 * var(--g-p)); --g-lift: rgb(230 181 106 / .04); }
+html[data-scene='film'] { --g-sat: 1; --g-sepia: 0; --g-bright: 1; --g-leak-x: 50%; --g-leak-y: 50%; --g-leak-a: calc(.14 * (1 - min(1, var(--g-p) / .3))); --g-vig: .8; --g-lift: rgb(10 19 34 / .25); }
+html[data-scene='father'] { --g-sat: .8; --g-sepia: .2; --g-bright: .95; --g-leak-x: 12%; --g-leak-y: 72%; --g-leak-rgb: 196 106 53; --g-leak-a: .1; --g-leak-r: 42%; --g-vig: .6; --g-lift: rgb(196 106 53 / .05); }
+html[data-scene='song'] { --g-sat: calc(.8 + .15 * var(--g-p)); --g-sepia: .15; --g-bright: 1; --g-leak-x: 50%; --g-leak-y: -20%; --g-leak-a: .12; --g-leak-r: 65%; --g-vig: .5; --g-lift: rgb(230 181 106 / .05); }
+html[data-scene='table'] { --g-sat: .85; --g-sepia: .3; --g-bright: .95; --g-leak-x: 50%; --g-leak-y: 55%; --g-leak-rgb: 196 106 53; --g-leak-a: .14; --g-leak-r: 35%; --g-vig: .72; --g-lift: rgb(196 106 53 / .06); }
+html[data-scene='turn'] {
+  --g-sat: calc(.85 + .2 * var(--g-p)); --g-sepia: calc(.3 - .2 * var(--g-p)); --g-bright: calc(.95 + .1 * var(--g-p));
+  --g-leak-x: 50%; --g-leak-y: 62%; --g-leak-rgb: 247 217 168; --g-leak-a: calc(.28 * var(--g-p)); --g-leak-r: 55%;
+  --g-vig: calc(.65 - .3 * var(--g-p)); --g-lift: rgb(247 217 168 / .05);
+}
+html[data-scene='prayer'] { --g-sat: 0; --g-sepia: 0; --g-bright: .85; --g-leak-a: 0; --g-vig: .75; --g-lift: rgb(10 19 34 / .22); }
+html[data-scene='heritage'] { --g-sun: min(1, var(--g-p) / .4); --g-sat: 1; --g-sepia: .1; --g-bright: 1.05; --g-leak-x: 50%; --g-leak-y: 40%; --g-leak-rgb: 247 217 168; --g-leak-a: .22; --g-leak-r: 55%; --g-vig: .35; --g-lift: rgb(247 217 168 / .06); }
+
+/* ───────────── tier 0: CSS overlay (vignette, leak, lift, rim, grain) ───────────── */
+html[data-tier='0'] #gl { display: none; }
+
+html[data-tier='0']::before,
+html[data-tier='0']::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: var(--z-gl, 40);
+}
+
+html[data-tier='0']::before {
+  inset: 0;
+  background:
+    radial-gradient(circle at var(--g-leak-x) var(--g-leak-y), rgb(var(--g-leak-rgb) / var(--g-leak-a)), transparent var(--g-leak-r)),
+    radial-gradient(ellipse 120% 110% at 50% 50%, transparent 58%, rgb(247 217 168 / calc(var(--g-rim) * .5)) 100%),
+    radial-gradient(ellipse 115% 105% at 50% 45%, transparent 55%, rgb(10 19 34 / calc(var(--g-vig) * .6)) 100%),
+    linear-gradient(var(--g-lift), var(--g-lift));
+}
+
+html[data-tier='0']::after {
+  inset: -50%;
+  background: url('./grain.png') repeat;
+  background-size: 128px 128px;
+  opacity: .32;
+  animation: gl-grain .5s steps(1) infinite;
+  will-change: transform;
+}
+
+@keyframes gl-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-37px, 21px, 0); }
+  50% { transform: translate3d(23px, -45px, 0); }
+  75% { transform: translate3d(-11px, -17px, 0); }
+  100% { transform: translate3d(41px, 29px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-tier='0']::after { animation: none; }
+}
+
+/* ───────────── CSS flame (tier 0 prayer; any tier as a placeholder) ─────────────
+ * <div class="gl-flame" style="--size: 22vmin"></div>  — add .is-ring to open it into a ring.
+ */
+.gl-flame {
+  --size: 22vmin;
+  position: relative;
+  width: calc(var(--size) * .5);
+  height: var(--size);
+  pointer-events: none;
+}
+.gl-flame::before,
+.gl-flame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  transform-origin: 50% 80%;
+}
+.gl-flame::before {
+  background:
+    radial-gradient(ellipse 30% 38% at 50% 70%, #fff6e6 0%, #f7d9a8 30%, transparent 70%),
+    radial-gradient(ellipse 48% 60% at 50% 64%, rgb(230 181 106 / .95) 0%, rgb(196 106 53 / .7) 45%, transparent 75%);
+  animation: gl-flicker 2.1s ease-in-out infinite alternate;
+}
+.gl-flame::after {
+  inset: -60% -120%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 55%, rgb(230 181 106 / .28), rgb(196 106 53 / .1) 35%, transparent 65%);
+}
+.gl-flame.is-ring::before {
+  border-radius: 50%;
+  background: none;
+  box-shadow: 0 0 0 2px #f7d9a8, 0 0 24px 4px rgb(230 181 106 / .5);
+  animation: none;
+  transition: border-radius .8s, box-shadow .8s;
+}
+@keyframes gl-flicker {
+  0% { transform: scale(1, 1) skewX(0deg); opacity: .95; }
+  35% { transform: scale(.97, 1.04) skewX(1.2deg); opacity: 1; }
+  70% { transform: scale(1.02, .97) skewX(-1deg); opacity: .9; }
+  100% { transform: scale(.99, 1.02) skewX(.6deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-flame::before { animation: none; }
+}
+
+/* ───────────── The Heritage sunrise (all tiers) ─────────────
+ * The bright sun core is DOM, behind the logo: the GL canvas sits over the DOM, so a bright
+ * GL disc would wash the logo out. GL (tier ≥1) adds bloom + rays around it; at tier 0 this
+ * element alone carries the sunrise. Driven by --g-sun (0..1): the stage writes it inline on
+ * :root in Heritage; at tier 0 it follows --scene-p (rule above).
+ *
+ * The element is injected by goldline.ts as the first sibling of svg[data-goldline="rewrite"]
+ * (no scene markup needed). Geometry is fitted to the logo ring: centre 52.9% / 41.3% of the
+ * logo box; ring diameter is 65.4% of its width.
+ * As the sun rises the logo turns HOF Blue: the brand's own colours, blue on dawn, so
+ * "OF FAITH" stays readable (≈7:1) against the bright core.
+ */
+.gl-sun {
+  position: absolute;
+  left: 52.9%;
+  top: 41.3%;
+  width: 150%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: var(--g-sun);
+  transform: translateY(calc((1 - var(--g-sun)) * 35%)) scale(calc(.85 + .15 * var(--g-sun)));
+  background: radial-gradient(
+    circle closest-side,
+    #fffaf0 0%,
+    #fdf0d8 12%,
+    #f7d9a8 22%,
+    rgb(239 199 138 / .92) 30%,
+    rgb(230 181 106 / .55) 40%,
+    rgb(230 181 106 / .26) 55%,
+    rgb(196 106 53 / .1) 75%,
+    rgb(196 106 53 / 0) 100%
+  );
+  will-change: transform, opacity;
+}
+.gl-sun ~ svg {
+  position: relative; /* paint above the sun */
+  color: color-mix(in srgb, #1e4982 calc(var(--g-sun) * 100%), currentColor);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-sun { transform: none; }
+}
