@@ -67,7 +67,9 @@ The browser's reduced-motion setting switches the site to crossfades and static 
 
 ### The gate
 
-The gate has one button, **Walk in**. It starts the walk with sound on: the audio is unlocked inside the tap, and the mute button sits top right. The photograph is slot `gate.hall` (with a portrait crop, `gate.hall-portrait`, for phones). The two door leaves are cut from the same photograph, using the door's pixel position measured on the original (`DOOR` in `src/gate.ts`). If you swap the photo, measure the new door and update `DOOR` and the clip-path polygons in `src/styles/gate.css`. The director ("walk me through", which plays the walk like a film) is still in the code, but nothing on the gate starts it for now.
+The gate is "Before the light": This Way's opening frame at its darkest moment, not a page of its own. At load the whole walk is mounted behind the gate (`mount` in `src/app.ts`), so the night sky loop and the logo you see are This Way's own; the logo draws itself once, in place. Scroll is locked and nothing plays until the tap. The overlay (`index.html`, `src/gate.ts`, `src/styles/gate.css`) holds only the gate's layers: a night veil a touch darker than This Way at rest, a thin breathing line of dawn across the lower third with motes of light rising from it, the gift line, and one button, **Walk in**, sitting on that horizon.
+
+**Walk in** starts the walk with sound on. The audio is unlocked inside the tap, and the mute button sits top right. Then the light comes back: the horizon brightens and lifts, the motif's first phrase plays with a breath, the words dissolve, the veil lifts, and the horizon settles to nothing. What is left is exactly This Way at rest. With reduced motion, or a deep link (`#film`), the gate simply fades, and a deep link then jumps to its scene. The motes are off with reduced motion, save-data, a low-end device or `?tier=0`. There are no gate assets: it is all CSS and one small canvas. The director ("walk me through", which plays the walk like a film) is still in the code, but nothing on the gate starts it for now.
 
 ### Deploy (Vercel)
 

@@ -1,178 +1,140 @@
 @layer components {
-  /* ── The Walk In ──────────────────────────────────────────────────────────
-     A photograph of an aisle leading to closed doors (placed by src/gate.ts, which also sets
-     the custom properties below from the photo's geometry). The defaults are close enough
-     for the moment before the script runs. */
+  /* ── Before the light ────────────────────────────────────────────────────
+     The gate is This Way's opening frame at its darkest moment: This Way (its night sky and
+     its logo) is mounted underneath, and this transparent overlay holds only the gate's own
+     layers (src/gate.ts). Everything is placed against This Way's logo:
+     .tw-logo-wrap sits at top 14svh, min(60vw, 340px) wide, and the logo is 418.9 x 358.7. */
   .gate {
-    --logo-top: 6svh;
-    --logo-w: min(56vw, 280px);
-    --tag-y: 32svh;
-    --thr: 86svh;
-    --door-x: 50vw;
-    --door-y: 72svh;
-    --door-w: 18vw;
+    --logo-b: calc(14svh + min(60vw, 340px) * 358.7 / 418.9); /* the logo's lower edge */
+    --hz: max(68svh, calc(var(--logo-b) + 7rem)); /* the horizon, in the lower third */
     position: fixed; inset: 0; z-index: var(--z-gate);
-    background: #05080f;
     overflow: hidden;
-    overflow: clip; /* hidden still lets focus/scrollIntoView scroll the gate mid-walk */
-    transition: opacity 900ms var(--ease-in-out), visibility 0s linear 900ms;
+    overflow: clip; /* hidden still lets focus/scrollIntoView scroll the gate */
   }
-  .gate.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+  .gate.is-day { pointer-events: none; }
+  .gate__inner { position: absolute; inset: 0; text-align: center; }
+  .gate__inner > * { position: absolute; left: 50%; translate: -50% 0; }
 
-  .gh { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-  .gh-plate { position: absolute; will-change: transform; opacity: 0; transition: opacity 1.4s ease; }
-  .gate.has-photo .gh-plate { opacity: 1; }
-  .gh-photo, .gh-photo picture, .gh-photo img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  /* Night grade: the photograph is daylit; photo and leaves get the same treatment so the cut
-     is invisible. The ink overlay (.gh-night) cools it and lifts the door a touch. */
-  .gh-g { filter: brightness(0.62) saturate(0.72) contrast(1.06); }
+  /* the night, a touch deeper than This Way at rest (kept off the logo, which stays crisp) */
+  .gate__night {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(5, 8, 15, 0.5) 0%, rgba(5, 8, 15, 0.34) 50%, rgba(5, 8, 15, 0.5) 100%);
+    --logo-mask: radial-gradient(min(40vw, 230px) min(36vw, 200px) at 50% calc(14svh + min(60vw, 340px) * 0.43), transparent 55%, #000 100%);
+    -webkit-mask-image: var(--logo-mask);
+    mask-image: var(--logo-mask);
+    transition: opacity 1.8s cubic-bezier(0.45, 0, 0.3, 1) 0.15s;
+  }
 
-  .gh-door { position: absolute; }
-  .gh-light, .gh-leaf {
-    position: absolute; top: 0; bottom: 0;
+  /* the horizon: the first line of dawn (Dawn at the heart, Lamp Gold out to the edges) */
+  .gate__dawn {
+    position: absolute; left: 0; right: 0; top: var(--hz); height: 0;
+    opacity: 0; animation: gate-fade 2.4s ease 0.2s forwards;
+    transition: translate 1.4s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s ease;
   }
-  /* Behind the leaves: white at the heart, Dawn, then Lamp Gold at the edges. */
-  .gh-light {
-    left: 0; right: 0;
-    clip-path: polygon(0% 100%, 0.00% 35.40%, 0.41% 31.03%, 1.64% 26.73%, 3.66% 22.55%, 6.46% 18.58%, 9.97% 14.85%, 14.16% 11.44%, 18.96% 8.39%, 24.29% 5.76%, 30.07% 3.57%, 36.22% 1.86%, 42.64% 0.67%, 49.24% 0.00%, 55.99% 0.55%, 62.57% 1.66%, 68.90% 3.29%, 74.86% 5.44%, 80.36% 8.06%, 85.32% 11.10%, 89.65% 14.54%, 93.30% 18.30%, 96.20% 22.33%, 98.30% 26.57%, 99.57% 30.95%, 100.00% 35.40%, 100% 100%);
-    background: radial-gradient(70% 60% at 50% 62%, #fffaf0 0%, #fff1d6 30%, var(--dawn) 60%, var(--gold) 100%);
-  }
-  .gh-leaf {
-    background-image: var(--photo); background-size: var(--pw) var(--ph); background-repeat: no-repeat;
-    /* each leaf carries its own perspective so it always paints over the light (no 3D sorting) */
-    transform: perspective(calc(var(--door-w) * 2.2)) rotateY(0deg);
-    transition: transform 1.4s cubic-bezier(0.33, 0.02, 0.2, 1), filter 1.4s ease;
-  }
-  .gh-leaf--l {
-    left: 0; transform-origin: 0% 50%;
-    clip-path: polygon(0% 100%, 0.00% 35.40%, 0.84% 31.03%, 3.33% 26.73%, 7.44% 22.55%, 13.11% 18.58%, 20.25% 14.85%, 28.76% 11.44%, 38.49% 8.39%, 49.32% 5.76%, 61.07% 3.57%, 73.56% 1.86%, 86.60% 0.67%, 100.00% 0.00%, 100% 100%);
-  }
-  .gh-leaf--r {
-    transform-origin: 100% 50%;
-    clip-path: polygon(100% 100%, 100.00% 35.40%, 99.16% 30.95%, 96.65% 26.57%, 92.50% 22.33%, 86.80% 18.30%, 79.62% 14.54%, 71.07% 11.10%, 61.30% 8.06%, 50.46% 5.44%, 38.72% 3.29%, 26.26% 1.66%, 13.29% 0.55%, 0.00% 0.00%, 0% 100%);
-  }
-  .gate:not(.has-photo) .gh-leaf { visibility: hidden; }
-
-  /* the hall at night: cool ink over everything, a little less over the door */
-  .gh-night {
-    position: absolute; inset: 0; transition: opacity 1s ease;
+  .gate__dawn > i { position: absolute; display: block; }
+  .gate__glow {
+    left: -40vw; right: -40vw; top: -24svh; height: 44svh;
     background:
-      radial-gradient(calc(var(--door-w) * 2.2) calc(var(--door-w) * 2.6) at var(--nx, 50%) var(--ny, 75%), rgba(10, 19, 34, 0.12), rgba(10, 19, 34, 0.5) 70%),
-      linear-gradient(180deg, rgba(5, 8, 15, 0.55), rgba(10, 19, 34, 0.25) 60%, rgba(5, 8, 15, 0.45));
+      radial-gradient(50% 50% at 50% 54%, rgba(247, 217, 168, 0.34) 0%, rgba(230, 181, 106, 0.18) 28%, rgba(230, 181, 106, 0.06) 56%, transparent 74%),
+      radial-gradient(22% 18% at 50% 54%, rgba(255, 241, 214, 0.22), transparent 70%);
+    mix-blend-mode: screen;
+    animation: gate-breathe-glow 7s ease-in-out infinite;
+    transition: opacity 1.3s ease, scale 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  /* light leaking at the seam and under the doors (above the night, so it reads as light) */
-  .gh-leak { position: absolute; pointer-events: none; mix-blend-mode: screen; }
-  .gh-leak i { position: absolute; display: block; }
-  .gh-seam {
-    left: calc(var(--seam) - 1px); width: 2px; top: 8%; bottom: 1%;
-    background: linear-gradient(180deg, transparent, rgba(255, 241, 214, 0.7) 20%, rgba(255, 241, 214, 0.85) 80%, rgba(247, 217, 168, 0.4));
-    filter: blur(0.6px); opacity: 0; animation: gh-leak 2.2s ease 1.2s forwards, gh-flicker 5s ease-in-out 3.4s infinite;
+  .gate__horizon {
+    left: 0; right: 0; top: -0.5px; height: 1px;
+    background: linear-gradient(90deg, transparent 0%, rgba(230, 181, 106, 0.45) 14%, rgba(247, 217, 168, 0.9) 42%, #fff1d6 50%, rgba(247, 217, 168, 0.9) 58%, rgba(230, 181, 106, 0.45) 86%, transparent 100%);
+    box-shadow: 0 0 10px 0.5px rgba(247, 217, 168, 0.4), 0 0 32px 2px rgba(230, 181, 106, 0.18);
+    animation: gate-breathe-line 7s ease-in-out infinite;
+    transition: filter 1.2s ease;
   }
-  .gh-sill {
-    left: 2%; right: 2%; bottom: -1px; height: 3px; border-radius: 2px;
-    background: rgba(255, 241, 214, 0.85); filter: blur(1px); opacity: 0; animation: gh-leak 2.2s ease 1.4s forwards;
-  }
-  .gh-pool {
-    left: -60%; right: -60%; top: 96%; height: 45%;
-    background: radial-gradient(50% 50% at 50% 0%, rgba(247, 217, 168, 0.4), rgba(230, 181, 106, 0.12) 45%, transparent 75%);
-    opacity: 0; animation: gh-leak 2.6s ease 1.6s forwards;
-  }
-  @keyframes gh-leak { to { opacity: 1; } }
-  @keyframes gh-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-
-  .gw-dust { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: gh-leak 2.4s ease 2.4s forwards; mix-blend-mode: screen; }
-  .gh-vig {
-    position: absolute; inset: -30%;
-    background: radial-gradient(closest-side at 50% 55%, transparent 55%, rgba(3, 5, 10, 0.75) 100%);
-    transition: transform 2.6s cubic-bezier(0.45, 0, 0.3, 1), opacity 1s ease;
-  }
-  /* the frame blowing out to warm white */
-  .gh-bloom {
-    position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease-in;
-    background: radial-gradient(120% 90% at var(--door-x) 50%, #fffaf0 0%, #fff1d6 35%, var(--dawn) 70%, var(--gold) 100%);
-  }
-
-  /* ── Walk in ── */
-  .gate.is-opening .gate__inner, .gate.is-opening .gate__scrim { opacity: 0; transition: opacity 450ms ease; }
-  .gate.is-opening .gh-vig { transform: scale(0.8); }
-  .gate.is-opening .gw-dust { animation: none; opacity: 0.8; }
-  /* the doors swing away from us, into the light, hinged at their outer edges */
-  .gate.is-doors .gh-leaf--l { transform: perspective(calc(var(--door-w) * 2.2)) rotateY(78deg); filter: brightness(0.4) saturate(0.8); }
-  .gate.is-doors .gh-leaf--r { transform: perspective(calc(var(--door-w) * 2.2)) rotateY(-78deg); filter: brightness(0.4) saturate(0.8); }
-  .gate.is-doors .gh-leak { opacity: 0; transition: opacity 300ms ease; }
-  .gate.is-doors .gh-night { opacity: 0; transition: opacity 1.1s ease 0.25s; }
-  .gate.is-doors .gh-vig { opacity: 0; transition: transform 2.6s cubic-bezier(0.45, 0, 0.3, 1), opacity 1s ease 0.3s; }
-  .gate.is-doors .gh-light { filter: drop-shadow(0 0 30px #fff1d6); }
-  .gate.is-flooded .gh-bloom { opacity: 1; }
-
   .gate__grain {
-    position: absolute; inset: -50%; pointer-events: none; opacity: 0.06;
+    left: 0; right: 0; top: -18svh; height: 30svh; opacity: 0.09; mix-blend-mode: screen;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    -webkit-mask-image: radial-gradient(50% 50% at 50% 60%, #000, transparent);
+    mask-image: radial-gradient(50% 50% at 50% 60%, #000, transparent);
     animation: grain 0.5s steps(3) infinite;
   }
   @keyframes grain { 0% { transform: translate(0, 0); } 33% { transform: translate(-3%, 2%); } 66% { transform: translate(2%, -3%); } }
+  @keyframes gate-breathe-glow { 0%, 100% { opacity: 0.8; scale: 1 1; } 50% { opacity: 1; scale: 1.04 1.1; } }
+  @keyframes gate-breathe-line { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
 
-  /* legibility: ink at the top for the logo and line, and at the very bottom for the note */
-  .gate__scrim {
-    position: absolute; inset: 0; pointer-events: none;
-    background:
-      linear-gradient(180deg, rgba(5, 8, 15, 0.82) 0%, rgba(5, 8, 15, 0.55) calc(var(--tag-y) + 4rem), rgba(5, 8, 15, 0) calc(var(--tag-y) + 12rem)),
-      linear-gradient(0deg, rgba(5, 8, 15, 0.7) 0%, rgba(5, 8, 15, 0) 16%);
-  }
+  .gate__motes { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0; transition: opacity 1.2s ease; }
+  .gate.is-ready .gate__motes { opacity: 1; transition-duration: 2.4s; }
 
-  /* ── the words and the button, placed on the photograph ── */
-  .gate__inner { position: absolute; inset: 0; text-align: center; }
-  .gate__inner > * { position: absolute; left: 50%; transform: translateX(-50%); }
-  .gate-logo {
-    top: var(--logo-top); width: var(--logo-w); height: auto; color: var(--gold); overflow: visible;
-    filter: drop-shadow(0 2px 16px rgba(5, 8, 15, 0.8));
+  /* ── the words and the way in ── */
+  .gate__line {
+    top: calc(var(--logo-b) + 1.1rem); width: min(88vw, 30rem); margin: 0;
+    font-family: var(--f-display); font-style: italic; font-size: var(--step-2); line-height: 1.15; color: var(--ivory);
+    text-shadow: 0 2px 18px rgba(5, 8, 15, 0.9), 0 0 2px rgba(5, 8, 15, 0.6);
+    opacity: 0;
   }
-  .gate-logo path {
-    fill: var(--gold); fill-opacity: 0; stroke: var(--gold); stroke-width: 1.1;
-    stroke-dasharray: 1; stroke-dashoffset: 1;
+  /* "Walk in" sits on the horizon, like the sun about to rise */
+  .gate__cta { top: var(--hz); translate: -50% -50%; opacity: 0; }
+  .gate__walk {
+    position: relative; min-width: min(52vw, 14rem); letter-spacing: 0.14em; text-transform: uppercase; font-size: 1rem;
+    box-shadow: 0 0 0 0 rgba(247, 217, 168, 0.5), 0 0 40px -4px rgba(247, 217, 168, 0.55);
+    animation: gate-breathe 3.6s ease-in-out infinite;
+  }
+  .gate__walk::before {
+    content: ''; position: absolute; inset: -7px; border-radius: inherit; pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+    animation: gate-ring 3.6s ease-in-out infinite;
+  }
+  .gate__walk:focus-visible { outline: 2px solid var(--ivory); outline-offset: 10px; }
+  .gate__micro {
+    top: calc(var(--hz) + 30px + 1.6rem); width: min(88vw, 26rem); margin: 0;
+    font-family: var(--f-label); font-size: 0.8rem; letter-spacing: 0.04em; color: var(--text-dim);
+    text-shadow: 0 1px 8px rgba(5, 8, 15, 0.9);
+    opacity: 0;
+  }
+  @media (min-width: 900px) { .gate__micro { font-size: 0.85rem; } }
+  .gate.is-ready .gate__line { animation: gate-rise 1.2s var(--ease-out) 1.4s forwards; }
+  .gate.is-ready .gate__cta { animation: gate-fade 1.2s ease 2s forwards; }
+  .gate.is-ready .gate__micro { animation: gate-fade 1s ease 2.6s forwards; }
+  @keyframes gate-rise { from { opacity: 0; translate: -50% 12px; } to { opacity: 1; translate: -50% 0; } }
+  @keyframes gate-fade { to { opacity: 1; } }
+  @keyframes gate-breathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(247, 217, 168, 0.3), 0 0 36px -6px rgba(247, 217, 168, 0.5); }
+    50% { box-shadow: 0 0 0 10px rgba(247, 217, 168, 0), 0 0 64px 2px rgba(247, 217, 168, 0.75); }
+  }
+  @keyframes gate-ring { 0%, 100% { opacity: 0.35; scale: 1; } 50% { opacity: 0.9; scale: 1.03; } }
+
+  /* This Way's logo draws itself once, in place, on first paint (src/gate.ts adds .is-drawing) */
+  .tw-logo.is-drawing path {
+    stroke: currentColor; stroke-width: 1.1; stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0;
     animation: gate-draw 2.2s var(--ease-in-out) forwards, gate-fill 1.4s ease forwards;
-    animation-delay: calc(0.3s + var(--d) * 90ms), calc(1.6s + var(--d) * 70ms);
+    animation-delay: calc(0.2s + var(--d, 0) * 90ms), calc(1.4s + var(--d, 0) * 70ms);
   }
-  .gate-logo [data-part='lekki'] path { animation-delay: 2.4s, 3s; }
   @keyframes gate-draw { to { stroke-dashoffset: 0; } }
   @keyframes gate-fill { to { fill-opacity: 1; stroke-opacity: 0; } }
 
-  .gate__line {
-    top: var(--tag-y); width: min(88vw, 30rem); margin: 0;
-    font-family: var(--f-display); font-style: italic; font-size: var(--step-2); line-height: 1.15; color: var(--ivory);
-    text-shadow: 0 2px 18px rgba(5, 8, 15, 0.95), 0 0 2px rgba(5, 8, 15, 0.8);
-    opacity: 0; animation: gate-rise 1.2s var(--ease-out) 2.6s forwards;
-  }
-  /* the button stands on the threshold, straddling the light under the doors */
-  .gate__cta { top: calc(var(--thr) - 30px); opacity: 0; animation: gate-rise 1.2s var(--ease-out) 3.4s forwards; }
-  .gate__walk {
-    min-width: min(72vw, 15rem); letter-spacing: 0.14em; text-transform: uppercase; font-size: 1rem;
-    box-shadow: 0 0 0 0 rgba(247, 217, 168, 0.5), 0 10px 40px -8px rgba(247, 217, 168, 0.55);
-    animation: gate-breathe 3.6s ease-in-out 4.6s infinite;
-  }
-  .gate__walk:focus-visible { outline: 2px solid var(--ivory); outline-offset: 4px; }
-  .gate__micro {
-    bottom: calc(var(--safe-b) + clamp(1rem, 3svh, 2rem)); width: min(88vw, 26rem); margin: 0;
-    font-family: var(--f-label); font-size: 0.8rem; letter-spacing: 0.04em; color: var(--text-dim);
-    text-shadow: 0 1px 8px rgba(5, 8, 15, 0.9);
-    opacity: 0; animation: gate-fade 1s ease 4s forwards;
-  }
-  @keyframes gate-rise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
-  @keyframes gate-fade { to { opacity: 1; } }
-  @keyframes gate-breathe {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(247, 217, 168, 0.35), 0 10px 40px -8px rgba(247, 217, 168, 0.5); }
-    50% { box-shadow: 0 0 0 10px rgba(247, 217, 168, 0), 0 12px 56px -6px rgba(247, 217, 168, 0.8); }
-  }
-  @media (min-width: 900px) { .gate__micro { font-size: 0.85rem; } }
+  /* behind the gate: This Way's cue and the chrome wait for the light */
+  html.is-gated .chrome { opacity: 0; visibility: hidden; }
+  .chrome { transition: opacity 1s ease, visibility 0s; }
+  html.is-gated .tw-cue { filter: opacity(0); }
+  .tw-cue { transition: filter 1.2s ease; }
+
+  /* ── Walk in: the light comes back ── */
+  .gate.is-dawn .gate__inner { opacity: 0; filter: blur(3px); transition: opacity 0.8s ease, filter 0.8s ease; }
+  .gate.is-dawn .gate__walk { pointer-events: none; }
+  .gate.is-dawn .gate__night { opacity: 0; }
+  .gate.is-dawn .gate__dawn { animation: none; opacity: 1; translate: 0 -4svh; }
+  .gate.is-dawn .gate__glow { animation: none; opacity: 1; scale: 1.25 1.6; }
+  .gate.is-dawn .gate__horizon { animation: none; filter: brightness(1.5); }
+  .gate.is-day .gate__dawn { opacity: 0; transition: translate 1.4s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s ease; }
+  .gate.is-day .gate__motes { opacity: 0; transition-duration: 1.2s; }
+  /* deep links and reduced motion: the gate simply fades */
+  .gate.is-quick { transition: opacity 0.45s ease; opacity: 0; }
+  .gate.is-quick * { transition-duration: 0s !important; }
 
   @media (prefers-reduced-motion: reduce) {
-    .gate__grain { animation: none; }
-    .gw-dust { display: none; }
-    .gate-logo path { animation: none; stroke-dashoffset: 0; fill-opacity: 1; stroke-opacity: 0; }
-    .gh-seam, .gh-sill, .gh-pool, .gate__line, .gate__cta, .gate__walk, .gate__micro { animation: none; opacity: 1; }
-    .gh-plate { transition: none; }
-    .gh-bloom { transition-duration: 300ms; }
+    .gate__grain, .gate__glow, .gate__horizon, .gate__walk, .gate__walk::before { animation: none; }
+    .gate__motes { display: none; }
+    .gate__dawn { animation-duration: 0.4s; animation-delay: 0s; }
+    .gate.is-ready .gate__line, .gate.is-ready .gate__cta, .gate.is-ready .gate__micro { animation-duration: 0.4s; animation-delay: 0s; }
+    .gate.is-quick { transition-duration: 0.3s; }
   }
-  html[data-save='1'] .gw-dust { display: none; }
-  html:not(.js) .gate__line, html:not(.js) .gate__cta, html:not(.js) .gate__micro { opacity: 1; animation: none; }
+  html[data-save='1'] .gate__motes { display: none; }
+  html:not(.js) .gate__line, html:not(.js) .gate__cta, html:not(.js) .gate__micro, html:not(.js) .gate__dawn { opacity: 1; animation: none; }
 }

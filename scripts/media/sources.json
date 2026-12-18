@@ -10,8 +10,6 @@
     "original": "Original artwork for this site"
   },
   "slots": [
-    { "slot": "gate.hall", "kind": "image", "status": "placeholder", "src": "https://upload.wikimedia.org/wikipedia/commons/6/66/Nave_of_Ullet_Road_church_looking_to_rear.jpg", "license": "ccbysa4", "credit": "Nave of Ullet Road church looking to rear, by Rodhullandemu, Wikimedia Commons, CC BY-SA 4.0", "hero": true },
-    { "slot": "gate.hall-portrait", "kind": "image", "status": "placeholder", "src": "https://upload.wikimedia.org/wikipedia/commons/6/66/Nave_of_Ullet_Road_church_looking_to_rear.jpg", "license": "ccbysa4", "credit": "Nave of Ullet Road church looking to rear, by Rodhullandemu, Wikimedia Commons, CC BY-SA 4.0", "crop": { "x": 0.3008, "y": 0.0, "w": 0.38, "h": 1.0 }, "hero": true },
 
     { "slot": "thisway.sky", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/1925/1925-720.mp4", "license": "mixkit", "credit": "Mixkit: Waves reaching the shore", "loop": { "start": 2, "len": 10, "xf": 1.5 }, "portrait": true },
     { "slot": "thisway.ambience", "kind": "audio", "role": "ambience", "status": "placeholder", "layers": [

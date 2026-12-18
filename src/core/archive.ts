@@ -111,15 +111,28 @@ function render(s: Story) {
   );
 }
 
+let restore: (() => void) | null = null;
+
 export function openArchive(s: Story, onClose?: () => void) {
   if (!root) {
     root = render(s);
     root.querySelector('.ar-back')!.addEventListener('click', () => closeArchive(onClose));
     document.body.append(root);
   }
-  getLenis()?.stop();
+  // Put things back as they were on close: behind the gate, scroll stays locked and the story inert.
+  if (!document.documentElement.classList.contains('is-archive')) {
+    const lenis = getLenis();
+    const behind = Array.from(document.querySelectorAll<HTMLElement>('#story, #chrome, #gate'));
+    const inert = behind.map((e) => e.inert);
+    const stopped = !!lenis?.isStopped;
+    restore = () => {
+      behind.forEach((e, i) => (e.inert = inert[i]));
+      if (!stopped) lenis?.start();
+    };
+    lenis?.stop();
+    behind.forEach((e) => (e.inert = true));
+  }
   document.documentElement.classList.add('is-archive');
-  document.querySelectorAll<HTMLElement>('#story, #chrome, #gate').forEach((e) => (e.inert = true));
   root.hidden = false;
   root.scrollTop = 0;
   if (location.hash !== '#archive') history.pushState(null, '', '#archive');
@@ -131,8 +144,8 @@ export function closeArchive(onClose?: () => void) {
   root.querySelectorAll('video, audio').forEach((m) => (m as HTMLMediaElement).pause());
   root.hidden = true;
   document.documentElement.classList.remove('is-archive');
-  document.querySelectorAll<HTMLElement>('#story, #chrome, #gate').forEach((e) => (e.inert = false));
-  getLenis()?.start();
+  restore?.();
+  restore = null;
   history.replaceState(null, '', location.pathname);
   onClose?.();
 }

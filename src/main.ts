@@ -1,11 +1,12 @@
 /**
- * Boot. The gate is plain HTML/CSS (index.html). This file is tiny: it reads preferences,
- * prefetches the app chunk, and turns the gate choice into a mode. Audio is unlocked
- * synchronously inside the click (iOS loses the gesture across an await).
+ * Boot. The gate overlay is plain HTML/CSS (index.html, src/gate.ts). This file reads
+ * preferences, loads the app and mounts the walk behind the gate at once (This Way is the
+ * gate's backdrop), then turns the tap into the walk. Audio is unlocked synchronously inside
+ * the tap (iOS loses the gesture across an await).
  */
 import './styles/index.css';
 import type { Tier } from './core/bus';
-import { initGate, type GateSfx } from './gate';
+import { initGate } from './gate';
 
 type Prime = () => unknown;
 const unlockMods = import.meta.glob<{ prime?: Prime; unlock?: Prime; unlockAudio?: Prime; default?: Prime }>('./audio/unlock.ts', { eager: true });
@@ -55,62 +56,85 @@ export function primeAudio(): AudioContext | null {
 const appChunk = () => import('./app');
 let appP: ReturnType<typeof appChunk> | null = null;
 const loadApp = () => (appP ??= appChunk());
-// Prefetch the experience while the gate draws.
-('requestIdleCallback' in window ? requestIdleCallback : (f: () => void) => setTimeout(f, 200))(() => void loadApp());
 
 const gate = document.getElementById('gate')!;
 const prefs = { reducedMotion: rm, saveData, forceTier };
 const nav = navigator as Navigator & { deviceMemory?: number };
 const lowEnd = forceTier === 0 || (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2;
 const scene = initGate(gate, { reducedMotion: rm, motes: !saveData && !lowEnd });
+const story = document.getElementById('story')!;
+
+/** The walk, mounted behind the gate: This Way is the gate's backdrop, scroll locked, silent. */
+let mountP: ReturnType<typeof loadApp> | null = null;
+let mounted = false;
+function mountBehind() {
+  return (mountP ??= loadApp().then(async (app) => {
+    await app.mount({ prefs, primeAudio, gated: true });
+    mounted = true;
+    return app;
+  }));
+}
+function gated() {
+  html.classList.add('is-gated');
+  story.inert = true;
+  mountBehind()
+    .then(() => scene.ready(document.querySelector<SVGSVGElement>('.tw-logo')))
+    .catch((e) => console.error('[boot] failed to mount', e));
+  setTimeout(() => scene.ready(null), 4000); // never leave the gate without its way in
+}
 
 /**
- * One way in. 'sound' is the default walk: audio is primed synchronously inside the tap,
- * then the door light flares and the walk begins. ('walk' = the director, and 'quiet' are
- * still understood by the app; 'quiet' is reachable via ?enter=quiet for QA.)
+ * One way in, with sound: audio is primed synchronously inside the tap (iOS loses the gesture
+ * across an await), then the light comes back over This Way and the walk is open.
  */
-async function enter(choice: GateChoice, gesture = true) {
-  const ctx = gesture ? primeAudio() : null; // synchronous, inside the gesture
-  sessionStorage.setItem('hof-mode', choice);
+async function walkIn() {
+  const ctx = primeAudio();
+  sessionStorage.setItem('hof-mode', 'sound');
   gate.setAttribute('aria-busy', 'true');
-  // The walk starts behind the gate while the camera walks down the aisle, so the doors
-  // open onto a page that is ready (and the audio engine can play the steps and the door).
-  const started = loadApp().then((app) => app.start({ choice, ctx, prefs, primeAudio }).then(() => app));
-  if (gesture) {
-    const sfx: GateSfx = (n) => void appP?.then((a) => a.gateSfx(n));
-    await scene.open(sfx);
-  }
-  await started;
-  gate.classList.add('is-leaving');
-  setTimeout(() => {
-    gate.hidden = true;
-    gate.classList.remove('is-leaving', 'is-opening');
-    scene.destroy();
-  }, rm ? 50 : 900);
+  const app = await mountBehind();
+  const entering = app.enter({ choice: 'sound', ctx, cue: true });
+  await scene.open({
+    quick: !!app.deepLink(),
+    onLight: () => {
+      html.classList.remove('is-gated');
+      story.inert = false;
+    },
+  });
+  gate.hidden = true;
+  scene.destroy();
+  await entering;
 }
 
-gate.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((b) =>
-  b.addEventListener('click', () => {
-    if (gate.hasAttribute('aria-busy')) return;
-    enter(b.dataset.choice as GateChoice).catch((e) => {
-      console.error('[boot] failed to start', e);
-      gate.classList.remove('is-leaving', 'is-opening');
-      gate.removeAttribute('aria-busy');
-    });
-  }),
-);
+gate.querySelector<HTMLButtonElement>('.gate__walk')!.addEventListener('click', () => {
+  if (gate.hasAttribute('aria-busy')) return;
+  walkIn().catch((e) => {
+    console.error('[boot] failed to start', e);
+    gate.classList.remove('is-dawn', 'is-day', 'is-quick');
+    gate.hidden = false;
+    gate.removeAttribute('aria-busy');
+  });
+});
 
-/* "See everything" (the skip link) works before, and without, walking in. Once the walk has
-   started, app.ts owns every [data-action="archive"] click. */
+/* "See everything" (the skip link) works before, and without, walking in. Once the walk is
+   mounted, app.ts owns every [data-action="archive"] click. */
 async function archiveFromGate() {
   const app = await loadApp();
-  app.archiveOnly(prefs);
+  // Leaving the plain view lands on the gate, with the walk mounted behind it.
+  app.archiveOnly(() => {
+    if (!gate.hidden) gated();
+  });
 }
 document.querySelector('.skip-link[data-action="archive"]')?.addEventListener('click', (e) => {
-  if (gate.hidden || gate.hasAttribute('aria-busy')) return;
+  if (mounted || gate.hidden) return;
   e.preventDefault();
   archiveFromGate();
 });
+
 if (location.hash === '#archive' || location.pathname.replace(/\/$/, '') === '/archive') archiveFromGate();
 /* QA / sharing shortcut: ?enter=quiet skips the gate (sound needs a tap, so only 'quiet' is honoured). */
-else if (params.get('enter') === 'quiet') enter('quiet', false);
+else if (params.get('enter') === 'quiet') {
+  gate.hidden = true;
+  loadApp()
+    .then((app) => app.start({ choice: 'quiet', ctx: null, prefs, primeAudio }))
+    .catch((e) => console.error('[boot] failed to start', e));
+} else gated();

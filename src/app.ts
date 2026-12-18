@@ -1,13 +1,14 @@
 /**
- * The experience. Loaded (prefetched) while the gate is up; started by the gate choice.
+ * The experience. Loaded at boot and mounted behind the gate (This Way is the gate's backdrop);
+ * entered by the gate tap.
  * Builds every available scene, wires scroll + chrome + director, then layers in the
  * optional modules (gold line, WebGL stage, audio engine) without ever blocking on them.
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { bus, type Mode, type SceneId, type Tier, SCENE_ORDER } from './core/bus';
+import { bus, type Mode, type SceneId, type Tier } from './core/bus';
 import { fx } from './core/fx';
-import { initScroll, registerScene, jumpTo, refresh, hasScene, currentScene, sceneP } from './core/scroll';
+import { initScroll, registerScene, jumpTo, refresh, hasScene, currentScene, sceneP, stopScroll, startScroll } from './core/scroll';
 import { initLoops } from './core/assets';
 import { mountChrome } from './core/chrome';
 import { createDirector, type Director } from './core/director';
@@ -28,35 +29,56 @@ interface Prefs {
 }
 
 let director: Director | null = null;
-let started = false;
+let mounted: Promise<void> | null = null;
+let entered = false;
+let settled: Promise<void> = Promise.resolve();
+let initialHash = '' as SceneId;
 
-/** The gate's walk-in sounds (breath, steps, the door), once the audio engine is up. */
-export const gateSfx = (name: 'breath' | 'step' | 'door') => fx.sfx(name);
+/** A deep link (#film, …) to take once the gate is passed, or null for the opening. */
+export const deepLink = () => (initialHash && initialHash !== 'thisway' && hasScene(initialHash) ? initialHash : null);
 
-export function archiveOnly(prefs: Prefs) {
-  void prefs;
-  openArchive(story);
+/** The plain view, opened before (or without) walking in; onClose runs when it is left. */
+export function archiveOnly(onClose: () => void) {
+  openArchive(story, onClose);
+  const back = () => {
+    if (location.hash === '#archive' || !archiveOpen()) return;
+    removeEventListener('popstate', back);
+    closeArchive(onClose);
+  };
+  addEventListener('popstate', back);
 }
 
+/** No gate (?enter=quiet): mount and walk straight in. */
 export async function start(o: { choice: GateChoice; ctx: AudioContext | null; prefs: Prefs; primeAudio: () => AudioContext | null }) {
-  if (started) return;
-  started = true;
-  const { choice, prefs } = o;
-  const initialHash = location.hash.slice(1) as SceneId; // read before scenes rewrite the hash
+  await mount({ prefs: o.prefs, primeAudio: o.primeAudio, gated: false });
+  await enter({ choice: o.choice, ctx: o.ctx });
+}
+
+/**
+ * Build and mount the whole walk. Gated (the default): This Way is live and visible under the
+ * gate, scroll is locked, and nothing makes a sound until enter() runs inside the tap.
+ */
+export function mount(o: { prefs: Prefs; primeAudio: () => AudioContext | null; gated: boolean }): Promise<void> {
+  return (mounted ??= mountOnce(o));
+}
+
+async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | null; gated: boolean }) {
+  const { prefs } = o;
+  initialHash = location.hash.slice(1) as SceneId; // read before scenes rewrite the hash
   const mode: Mode = {
-    sound: choice !== 'quiet',
-    autoplay: choice === 'walk',
+    sound: true, // the gate's one way in is with sound; enter() settles it
+    autoplay: false,
     reducedMotion: prefs.reducedMotion,
     saveData: prefs.saveData,
     tier: 0,
   };
   fx.mode = mode;
   const html = document.documentElement;
-  html.dataset.mode = choice;
-  html.dataset.sound = mode.sound ? '1' : '0';
+  html.dataset.sound = '1';
 
   /* 1. scroll + scenes */
   initScroll({ reducedMotion: prefs.reducedMotion });
+  if (o.gated) stopScroll();
   initLoops({ saveData: prefs.saveData });
   const mm = gsap.matchMedia();
   const ctx: Ctx = { story, mm };
@@ -143,13 +165,17 @@ export async function start(o: { choice: GateChoice; ctx: AudioContext | null; p
 
   bus.emit('mode', mode);
 
-  /* 3. deep link */
-  const hash = initialHash;
+  /* 3. settle at the top after load (the deep link, if any, is taken in enter()):
+     ScrollTrigger's load-time refresh would undo an earlier jump. */
   history.scrollRestoration = 'manual';
-  // ?enter=quiet starts before window load; ScrollTrigger's load-time refresh would undo the jump.
-  if (document.readyState !== 'complete') await new Promise((r) => addEventListener('load', r, { once: true }));
-  if (hash && SCENE_ORDER.includes(hash) && hasScene(hash) && hash !== 'thisway') await jumpTo(hash);
-  else window.scrollTo(0, 0);
+  settled = new Promise<void>((r) => {
+    const top = () => {
+      window.scrollTo(0, 0);
+      r();
+    };
+    if (document.readyState === 'complete') top();
+    else addEventListener('load', top, { once: true });
+  });
 
   /* 4. optional layers: never block the walk */
   // The gold line's route per scene: one table, applied on every enter and again once the
@@ -212,9 +238,6 @@ export async function start(o: { choice: GateChoice; ctx: AudioContext | null; p
     });
   ScrollTrigger.addEventListener('refresh', () => fx.goldline?.refresh());
 
-  if (mode.sound) fx.loadAudio(o.ctx).then((a) => a?.setEnabled(true));
-  else if (o.ctx) fx.loadAudio(o.ctx).then((a) => a?.setEnabled(false));
-
   fx.probe({ saveData: prefs.saveData, reducedMotion: prefs.reducedMotion, force: prefs.forceTier }).then(async (tier) => {
     const canvas = document.getElementById('gl') as HTMLCanvasElement | null;
     let t: Tier = tier;
@@ -227,6 +250,35 @@ export async function start(o: { choice: GateChoice; ctx: AudioContext | null; p
     bus.emit('mode', fx.mode);
   });
 
-  /* 5. lean back */
+}
+
+/** Walk in: called inside the gate tap (audio already primed) or straight away for ?enter=quiet. */
+export async function enter(o: { choice: GateChoice; ctx: AudioContext | null; cue?: boolean }) {
+  if (entered) return;
+  entered = true;
+  await mounted;
+  const html = document.documentElement;
+  const mode: Mode = { ...fx.mode, sound: o.choice !== 'quiet', autoplay: o.choice === 'walk' };
+  fx.mode = mode;
+  html.dataset.mode = o.choice;
+  html.dataset.sound = mode.sound ? '1' : '0';
+  bus.emit('mode', mode);
+  if (mode.sound)
+    fx.loadAudio(o.ctx).then((a) => {
+      a?.setEnabled(true);
+      // the gate's cue: the motif's first phrase and a breath as the light comes back
+      if (a && o.cue) {
+        fx.motif('a');
+        fx.sfx('breath');
+      }
+    });
+  else if (o.ctx) fx.loadAudio(o.ctx).then((a) => a?.setEnabled(false));
+  await settled;
+  startScroll();
+
+  const hash = deepLink();
+  if (hash) await jumpTo(hash);
+
+  /* lean back */
   if (mode.autoplay) setTimeout(() => director?.start(), 1200);
 }
