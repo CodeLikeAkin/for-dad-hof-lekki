@@ -4,3 +4,4 @@ node_modules
 .claude
 .env*
 .vercel
+private-notes
