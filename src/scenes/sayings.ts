@@ -1,20 +1,19 @@
 /**
- * 3 — The Things You Always Say. Six phrases, each alone; then the Chorus: all six
- * overlap and swell, cut to silence, the type collapses into a line — and DAD says it himself.
+ * 3 — The Things You Always Say. Six phrases, each alone; then the Chorus: all six flash in,
+ * swell, fold into one gold line, the wave opens out of it — and DAD says it himself.
+ * The whole chorus follows the scroll (owner, 2026-12-19). It used to run on a timer, so people
+ * who kept scrolling left before DAD arrived and only saw him on the way back.
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { fx } from '../core/fx';
+import { bus } from '../core/bus';
 import { h, qsa } from '../core/dom';
 import { playable } from '../core/assets';
 import type { PlayerHandle } from '../core/contracts';
 import { section, heading, light, onProgress, reduced, onMedia, type SceneModule } from './kit';
 
-gsap.registerPlugin(DrawSVGPlugin);
-
 let dadPlayer: PlayerHandle | null = null;
-let chorusDone: Promise<void> = Promise.resolve();
 
 function wavePath(peaks: number[] | undefined): string {
   const n = 96;
@@ -45,7 +44,7 @@ export const sayings: SceneModule = {
         { class: 'sy-item', 'data-status': it.status, 'data-line': `sayings:${i}` },
         h('blockquote', { class: 'sy-phrase display-l' }, h('p', null, `“${it.phrase}”`)),
         h('p', { class: 'sy-who caps' }, it.person.name),
-        e ? host : h('p', { class: 'sy-soon caps-s' }, 'Recording arrives soon'),
+        e ? host : null,
       );
       if (e) {
         fx.player(host, e, { id: `saying:${i}`, kind: 'voice', label: `Hear ${it.person.name} say it`, variant: 'audio' });
@@ -90,6 +89,7 @@ export const sayings: SceneModule = {
           wave,
           dad,
         ),
+        h('div', { class: 'sy-done', 'aria-hidden': 'true' }),
       ),
     );
     return el;
@@ -104,73 +104,83 @@ export const sayings: SceneModule = {
         end: 'bottom 38%',
         onToggle: (st) => {
           light(li, st.isActive);
-          if (st.isActive) fx.goldline?.setMode('underline', li.querySelector('.sy-phrase'));
-          else if (!el.querySelector('.sy-item[data-lit]')) fx.goldline?.setMode('hidden', null);
         },
       }),
     );
-    // The chorus has its own gold (the waveform): the line rests while it is on screen, so it
-    // never crosses DAD's video or the heading. It comes back on the next lit phrase.
-    ScrollTrigger.create({
-      trigger: el.querySelector('.sy-chorus'),
-      start: 'top 60%',
-      end: 'bottom 40%',
-      onToggle: (st) => st.isActive && fx.goldline?.setMode('hidden', null),
-    });
     onProgress('sayings', (p) => fx.scene('sayings', p));
 
     const chorus = el.querySelector<HTMLElement>('.sy-chorus')!;
+    const lead = el.querySelector<HTMLElement>('.sy-chorus__lead')!;
     const cs = qsa<HTMLElement>('.sy-c', el);
-    const q = gsap.utils.selector(el);
-    let tl: gsap.core.Timeline | null = null;
+    const line = el.querySelector<HTMLElement>('.sy-line')!;
+    const wave = el.querySelector<SVGSVGElement>('.sy-wave')!;
+    const dad = el.querySelector<HTMLElement>('.sy-dad')!;
 
-    const endState = () => {
-      gsap.set(q('.sy-chorus__lead'), { autoAlpha: 1 });
-      gsap.set(cs, { autoAlpha: 0 });
-      gsap.set(q('.sy-line'), { scaleX: 1, autoAlpha: 0.6 });
-      gsap.set(q('.sy-wave path'), { drawSVG: '100%' });
-      gsap.set(q('.sy-wave'), { autoAlpha: 1 });
-      gsap.set(q('.sy-dad'), { autoAlpha: 1, y: 0 });
-    };
-    const reset = () => {
-      gsap.set(q('.sy-chorus__lead, .sy-dad, .sy-wave'), { autoAlpha: 0 });
-      gsap.set(cs, { autoAlpha: 0, scale: 1, scaleY: 1 });
-      gsap.set(q('.sy-line'), { scaleX: 0, autoAlpha: 0 });
-      gsap.set(q('.sy-wave path'), { drawSVG: '0%' });
-    };
-    reset();
+    // Reduced motion: no chorus, DAD's clip with the line and wave at rest.
+    if (reduced()) {
+      gsap.set([lead, ...cs], { autoAlpha: 0 });
+      return;
+    }
 
-    const run = () => {
-      tl?.kill();
-      if (fx.jumping || reduced()) {
-        endState();
-        return;
-      }
-      reset();
-      const sound = fx.sound && !!fx.audio;
-      tl = gsap.timeline();
-      tl.to(q('.sy-chorus__lead'), { autoAlpha: 1, duration: 0.8 }, 0);
-      cs.forEach((c, i) => {
-        const t = 0.8 + i * 0.55;
-        tl!.fromTo(c, { autoAlpha: 0 }, { autoAlpha: 0.85, duration: 0.12, repeat: 3, yoyo: true, ease: 'steps(2)' }, t).to(c, { autoAlpha: 0.75, duration: 0.3 }, t + 0.5);
-      });
-      tl.to(cs, { scale: 1.08, autoAlpha: 0.95, duration: 2.2, ease: 'power1.in' }, 4.2);
-      tl.addLabel('cut', 6.5);
-      if (sound) {
-        tl.addPause('cut');
-        startChorus().then(() => tl?.play());
-        setTimeout(() => tl?.paused() && tl.play(), 9000);
-      }
-      tl.to(cs, { scaleY: 0.02, autoAlpha: 0, duration: 0.32, ease: 'power4.in' }, 'cut')
-        .to(q('.sy-chorus__lead'), { autoAlpha: 0, duration: 0.2 }, 'cut')
-        .fromTo(q('.sy-line'), { scaleX: 0.2, autoAlpha: 1 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 'cut+=0.28')
-        .set(q('.sy-wave'), { autoAlpha: 1 }, 'cut+=1.3')
-        .fromTo(q('.sy-wave path'), { drawSVG: '50% 50%' }, { drawSVG: '0% 100%', duration: 1.4, ease: 'power2.inOut' }, 'cut+=1.3')
-        .to(q('.sy-line'), { autoAlpha: 0.3, duration: 0.6 }, 'cut+=1.3')
-        .fromTo(q('.sy-dad'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power2.out' }, 'cut+=2.2');
+    // Wave: one scroll proxy (open: unmasked from the middle out, rise: its height) and a separate
+    // breath (scroll speed), so the speed tween can never cancel the scroll one.
+    const r = { open: 0, rise: 0.06 };
+    const b = { v: 1 };
+    const paint = () => {
+      const side = (50 * (1 - r.open)).toFixed(2);
+      gsap.set(wave, { scaleY: r.rise * b.v, clipPath: `inset(0% ${side}% 0% ${side}%)` });
     };
+    gsap.set([lead, ...cs, dad], { autoAlpha: 0 });
+    gsap.set(line, { scaleX: 0, autoAlpha: 0 });
+    paint();
 
-    function startChorus(): Promise<void> {
+    // The chorus, scrubbed across the pinned stage. Units are the old timer's seconds; the scroll
+    // maps them onto the pin. DAD is fully in at 9.6 of 12, and the last stretch holds on him, so
+    // he is always there before the stage lets go. `.sy-done` marks that point for the director.
+    let sang = false;
+    const tl = gsap.timeline({
+      defaults: { ease: 'none', immediateRender: false },
+      scrollTrigger: {
+        trigger: chorus,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.4,
+        onUpdate: (st) => {
+          // The voices are sound, not scrubbable: they start once as the swell begins.
+          if (!sang && st.direction > 0 && st.progress > 4.2 / 12 && fx.sound && !fx.jumping) {
+            sang = true;
+            startChorus();
+          }
+        },
+      },
+    });
+    tl.to(lead, { autoAlpha: 1, duration: 0.8 }, 0);
+    cs.forEach((c, i) => {
+      const t = 0.8 + i * 0.55;
+      tl.fromTo(c, { autoAlpha: 0 }, { autoAlpha: 0.85, duration: 0.12, repeat: 3, yoyo: true, ease: 'steps(2)' }, t).to(c, { autoAlpha: 0.75, duration: 0.3 }, t + 0.5);
+    });
+    tl.to(cs, { scale: 1.08, autoAlpha: 0.95, duration: 2.2, ease: 'power1.in' }, 4.2)
+      .to(cs, { scaleY: 0.02, autoAlpha: 0, duration: 0.32, ease: 'power4.in' }, 6.5)
+      .to(lead, { autoAlpha: 0, duration: 0.2 }, 6.5)
+      .fromTo(line, { scaleX: 0.2, autoAlpha: 0 }, { scaleX: 1, autoAlpha: 1, duration: 0.5, ease: 'power3.out' }, 6.78)
+      .to(r, { open: 1, duration: 1.4, ease: 'power2.inOut', onUpdate: paint }, 7.8)
+      .to(r, { rise: 1, duration: 1.2, ease: 'power2.out', onUpdate: paint }, 8)
+      .to(line, { autoAlpha: 0.6, duration: 0.6 }, 7.8)
+      .fromTo(dad, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power2.out' }, 8.7)
+      .to({}, { duration: 2.4 }, 9.6);
+
+    // Breath: the wave swells a little with scroll speed and settles when the scroll stops.
+    const near = ScrollTrigger.create({ trigger: chorus, start: 'top bottom', end: 'bottom top' });
+    let rest = 0;
+    const breathe = (to: number) => gsap.to(b, { v: to, duration: 0.6, ease: 'power3.out', overwrite: true, onUpdate: paint });
+    bus.on('scroll:velocity', ({ v }) => {
+      if (!near.isActive || tl.progress() < 0.65) return;
+      breathe(1 + Math.min(0.4, Math.abs(v) / 30));
+      clearTimeout(rest);
+      rest = window.setTimeout(() => breathe(1), 140);
+    });
+
+    function startChorus() {
       const els = story.sayings.items
         .map((it) => playable(it.slot)?.audio?.m4a)
         .filter(Boolean)
@@ -179,28 +189,15 @@ export const sayings: SceneModule = {
         const st = playable(story.sayings.chorus)?.audio?.m4a;
         if (st) els.push(new Audio(st));
       }
-      if (!els.length || !fx.audio) return new Promise((r) => setTimeout(r, 400));
-      chorusDone = fx.audio.chorus(els).catch(() => {});
-      return chorusDone;
+      if (els.length && fx.audio) fx.audio.chorus(els).catch(() => {});
     }
-
-    ScrollTrigger.create({
-      trigger: chorus,
-      start: 'top 20%',
-      end: 'bottom 30%',
-      onEnter: run,
-      onEnterBack: endState,
-      onLeave: () => {
-        tl?.progress(1);
-        endState();
-      },
-    });
   },
 
   beats: ({ story }) => [
     ...story.sayings.items.flatMap((_, i) => [{ el: `.sy-item:nth-child(${i + 1})`, dur: 2.6, at: 'center' as const }, { wait: 2.4 }]),
     { el: '.sy-chorus', dur: 3 },
-    { wait: 11 },
+    { el: '.sy-done', dur: 9 },
+    { wait: 1 },
     { play: () => dadPlayer, maxWait: 40 },
     { scroll: 1, dur: 3 },
   ],

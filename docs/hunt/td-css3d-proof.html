@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Throwaway proof for docs/10-teardown.md (pick 2). Plain CSS 3D, no WebGL, no library, no outside images.
+     Five stand-in cards (colour blocks, NOT real photos). Open with ?p=0..4 to freeze at a position,
+     or scroll normally. Only transform and opacity are animated. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;background:#0A1322}
+  .tall{height:600vh}
+  .stage{position:sticky;top:0;height:100svh;overflow:hidden;transition:none}
+  .world{position:absolute;inset:0;perspective:900px;perspective-origin:50% 45%}
+  .card{position:absolute;left:50%;top:46%;width:62vw;max-width:340px;aspect-ratio:4/5;margin:-25svh 0 0 -31vw;
+    will-change:transform,opacity;backface-visibility:hidden;border:1px solid #E6B56A;display:flex;align-items:flex-end;padding:14px;box-sizing:border-box;
+    font:600 12px/1 Poppins,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#F3ECDF}
+  @media(min-width:520px){.card{margin-left:-170px}}
+  .hud{position:absolute;left:0;right:0;bottom:6svh;text-align:center;font:500 22px/1.1 "Cormorant Garamond",Georgia,serif;color:#F3ECDF}
+</style>
+<div class="tall" id="tall"><div class="stage" id="stage"><div class="world" id="world"></div><div class="hud" id="hud"></div></div></div>
+<script>
+const moods=[['#0A1322','#16294a'],['#10223f','#2a456e'],['#1E4982','#6b6a7e'],['#5a5f7a','#c9a06a'],['#b98f5a','#F7D9A8']]; // blue to gold clock
+const faces=['#2b3f63','#3d5a85','#56658a','#8a7a7a','#b79368'];
+const world=document.getElementById('world'),stage=document.getElementById('stage'),hud=document.getElementById('hud');
+const cards=faces.map((c,i)=>{const d=document.createElement('div');d.className='card';d.style.background=c;d.textContent='Photo '+(i+1);world.appendChild(d);return d});
+const mix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function render(p){
+  cards.forEach((el,i)=>{
+    const d=i-p;                      // 0 = in front of you, >0 still ahead, <0 already passed
+    const side=i%2?1:-1;
+    let z,x,o,s=1;
+    if(d>=0){ z=-d*520; x=0; o=Math.min(1,Math.max(0,1-(d-0.1)*1.8)); }          // ahead: sits deep, fades in as it nears
+    else    { const k=-d; z=k*700; x=side*k*70; o=Math.min(1,Math.max(0,1-(k-0.1)*3.2)); } // passed: grows toward you, slides to its side, fades before it covers anything
+    el.style.transform=`translate3d(${x}vw,0,${z}px)`;
+    el.style.opacity=o.toFixed(3);
+    el.style.zIndex=1000-Math.round(d*10);
+  });
+  const a=Math.max(0,Math.min(4,p)),i=Math.floor(a),t=a-i,j=Math.min(4,i+1);
+  stage.style.background=`radial-gradient(60% 50% at 50% 45%,${mix(moods[i][1],moods[j][1],t)},${mix(moods[i][0],moods[j][0],t)})`;
+  hud.textContent='Position '+a.toFixed(2);
+}
+const q=new URLSearchParams(location.search).get('p');
+if(q!==null){document.getElementById('tall').style.height='100svh';render(+q)}
+else{addEventListener('scroll',()=>{const m=document.documentElement.scrollHeight-innerHeight;render(4*scrollY/m)},{passive:true});render(0)}
+</script>

@@ -7,8 +7,13 @@
  *        voice ───────────┘
  *
  * - Ambience beds: short seamless loops, decoded AudioBuffers (gapless).
- * - Music beds: long pieces, streamed through pooled <audio> → MediaElementSource (A/B crossfade).
- * - The piano motif never overlaps a music bed (the bed dips while it plays).
+ * - One site song (SITE_SONG) runs under every scene after the gate and carries on across them.
+ *   Streamed through two pooled <audio> → MediaElementSource; near its end the other element
+ *   starts it again from the top with a crossfade, so it loops without a seam.
+ * - Scenes only set its level (BedSpec.level) and their own room sound (ambience).
+ * - The piano motif never overlaps the song (it dips while the motif plays).
+ * - The Joyful Sounds song and the prayer recording pause the site song (not just mute it);
+ *   when they stop, it fades back in from where it paused.
  * - Ducking is keyed by media id (idempotent): voice/video → music −15 dB, ambience −9 dB;
  *   song/prayer → every other bus silent.
  */
@@ -18,21 +23,25 @@ import { media, sfxSprite } from '../media/manifest.generated';
 import { borrow } from '../media/pool';
 import { setEngine } from '../media/registry';
 
-type BedSpec = { music?: string; ambience?: string; organ?: boolean; xfade?: number };
+type BedSpec = { ambience?: string; organ?: boolean; xfade?: number; /** site song level, 0..1 (default 1) */ level?: number };
+
+/** The one song under the whole site (owner, FEEDBACK 12). Stand-in until the final track arrives. */
+const SITE_SONG = 'walkway.music';
+const LOOP_XF = 4; // seconds of crossfade when the song starts again from the top
 
 const BEDS: Partial<Record<SceneId, BedSpec>> = {
-  gate: {},
+  gate: { level: 0 },
   thisway: { ambience: 'thisway.ambience', xfade: 3 },
-  walkway: { music: 'walkway.music', xfade: 4 },
+  walkway: { xfade: 4 },
   sayings: { ambience: 'sayings.roomtone', xfade: 1.2 },
-  lamps: { music: 'lamps.music', xfade: 2.5 },
-  witnesses: { music: 'witnesses.music', xfade: 2.5 },
+  lamps: { xfade: 2.5 },
+  witnesses: { xfade: 2.5 },
   film: { xfade: 1.5 },
   father: { ambience: 'father.drone', xfade: 2.5 },
   song: { xfade: 1.5 },
   table: { ambience: 'table.murmur', xfade: 2.5 },
-  turn: { music: 'turn.music', xfade: 2.5 },
-  prayer: { organ: true, xfade: 3 },
+  turn: { xfade: 2.5 },
+  prayer: { organ: true, xfade: 3, level: 0.4 }, // quieter, the organ pad stays (owner's pick, 2026-12-18)
   heritage: { ambience: 'heritage.birds', xfade: 3 },
 };
 
@@ -80,6 +89,8 @@ class Engine implements AudioEngine {
   private ambience: { slot: string; src: AudioBufferSourceNode; gain: GainNode } | null = null;
   private musicEls: { el: HTMLAudioElement; gain: GainNode; slot: string | null }[] = [];
   private musicActive = -1;
+  private songLevel = 1;
+  private soloPauseTimer = 0;
   private organ: { oscs: OscillatorNode[]; gain: GainNode } | null = null;
 
   private sources = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
@@ -139,7 +150,16 @@ class Engine implements AudioEngine {
       const src = c.createMediaElementSource(el);
       const gain = g(0);
       src.connect(gain).connect(this.bus.music);
-      this.musicEls.push({ el, gain, slot: null });
+      const m = { el, gain, slot: null as string | null };
+      this.musicEls.push(m);
+      el.addEventListener('timeupdate', () => this.watchLoop(m));
+      el.addEventListener('ended', () => {
+        // safety net if the crossfade was missed (tab was hidden): start again from the top
+        if (m.slot && this.musicEls[this.musicActive] === m) {
+          el.currentTime = 0;
+          if (this.canPlaySong()) el.play().catch(() => {});
+        }
+      });
     }
 
     this.offs.push(
@@ -167,6 +187,19 @@ class Engine implements AudioEngine {
     c.addEventListener('statechange', onState);
     this.offs.push(() => c.removeEventListener('statechange', onState));
     setEngine(this);
+    if (import.meta.env.DEV) (window as unknown as { __audioQA?: () => unknown }).__audioQA = () => ({
+      scene: this.current,
+      enabled: this.enabled,
+      active: this.musicActive,
+      solo: this.soloActive(),
+      level: this.songLevel,
+      els: this.musicEls.map((m) => ({ slot: m.slot, src: m.el.src.split('/').pop(), t: +m.el.currentTime.toFixed(1), paused: m.el.paused, gain: +m.gain.gain.value.toFixed(2) })),
+      duck: +this.duck.music.gain.value.toFixed(2),
+    });
+    if (import.meta.env.DEV) (window as unknown as { __audioSeekEnd?: (s: number) => void }).__audioSeekEnd = (sec) => {
+      const m = this.musicEls[this.musicActive];
+      if (m) m.el.currentTime = m.el.duration - sec;
+    };
   }
 
   /* ───────────── state ───────────── */
@@ -235,7 +268,7 @@ class Engine implements AudioEngine {
       this.wake();
       this.ramp(this.master.gain, 0.9, 0.2);
       const m = this.musicEls[this.musicActive];
-      if (this.enabled && m?.slot) m.el.play().catch(() => {});
+      if (m?.slot && this.canPlaySong()) m.el.play().catch(() => {});
     }
   }
 
@@ -282,7 +315,8 @@ class Engine implements AudioEngine {
   scene(id: SceneId, p = 0): void {
     if (id === 'walkway') {
       // blue → gold, in sound: the lowpass opens as he walks
-      const f = 1200 * (18000 / 1200) ** Math.min(1, Math.max(0, p));
+      // the song is already playing when you arrive, so start only slightly muffled
+      const f = 3000 * (18000 / 3000) ** Math.min(1, Math.max(0, p));
       this.lowpass.frequency.setTargetAtTime(f, this.ctx.currentTime, 0.25);
     }
     if (id === this.current) return;
@@ -292,7 +326,8 @@ class Engine implements AudioEngine {
     const spec = BEDS[id] ?? {};
     const xf = spec.xfade ?? 2.5;
     this.setAmbience(spec.ambience ?? null, xf);
-    this.setMusic(spec.music ?? null, xf);
+    this.setMusic(spec.level === 0 ? null : SITE_SONG, xf);
+    this.setSongLevel(spec.level ?? 1, xf);
     this.setOrgan(!!spec.organ, xf);
   }
 
@@ -341,6 +376,46 @@ class Engine implements AudioEngine {
     this.ambience = { slot, src, gain };
   }
 
+  private soloActive() {
+    return [...this.active.values()].some((k) => k === 'song' || k === 'prayer');
+  }
+
+  private canPlaySong() {
+    return this.enabled && !this.hidden && !this.soloActive();
+  }
+
+  private setSongLevel(v: number, xf: number) {
+    if (v === this.songLevel) return;
+    this.songLevel = v;
+    const m = this.musicEls[this.musicActive];
+    if (m?.slot) this.fade(m.gain, m.gain.gain.value, v, xf);
+  }
+
+  /** Near the end, start the song again on the other element and crossfade (no seam, no gap). */
+  private watchLoop(m: { el: HTMLAudioElement; gain: GainNode; slot: string | null }) {
+    const d = m.el.duration;
+    if (!m.slot || this.musicEls[this.musicActive] !== m || !isFinite(d) || d < LOOP_XF * 3) return;
+    if (d - m.el.currentTime > LOOP_XF) return;
+    const i = this.musicActive === 0 ? 1 : 0;
+    const next = this.musicEls[i];
+    if (next.slot) return;
+    const slot = m.slot;
+    this.fade(m.gain, m.gain.gain.value, 0, LOOP_XF);
+    m.slot = null;
+    window.setTimeout(() => {
+      if (!m.slot) m.el.pause();
+    }, LOOP_XF * 1000 + 100);
+    this.musicActive = i;
+    next.slot = slot;
+    if (!next.el.src.endsWith(m.el.src.split('/').pop()!)) next.el.src = m.el.src;
+    next.el.currentTime = 0;
+    next.gain.gain.value = 0;
+    next.el
+      .play()
+      .then(() => this.fade(next.gain, 0, this.songLevel, LOOP_XF))
+      .catch((e) => console.warn('[audio] song loop blocked', e));
+  }
+
   private setMusic(slot: string | null, xf: number) {
     const cur = this.musicEls[this.musicActive];
     if ((cur?.slot ?? null) === slot) return;
@@ -361,7 +436,10 @@ class Engine implements AudioEngine {
       this.musicActive = -1;
       return;
     }
-    const i = this.musicActive === 0 ? 1 : 0;
+    // Prefer the element that already holds the song: it carries on from where it stopped
+    // (sound switched off and on again, or back past the gate).
+    let i = this.musicEls.findIndex((m) => !m.slot && m.el.src.endsWith(url));
+    if (i < 0) i = this.musicActive === 0 ? 1 : 0;
     const next = this.musicEls[i];
     this.musicActive = i;
     next.slot = slot;
@@ -370,14 +448,9 @@ class Engine implements AudioEngine {
       next.el.currentTime = 0;
     }
     next.gain.gain.value = 0;
-    next.el.onended = () => {
-      // stock pieces don't loop: fade out, ambience carries the scene
-      if (next.slot === slot) next.slot = null;
-    };
-    next.el
-      .play()
-      .then(() => this.fade(next.gain, 0, 1, xf))
-      .catch((e) => console.warn('[audio] music bed blocked', e));
+    this.fade(next.gain, 0, this.songLevel, xf);
+    if (!this.canPlaySong()) return; // a solo is playing: it starts when the solo stops
+    next.el.play().catch((e) => console.warn('[audio] site song blocked', e));
   }
 
   /** Prayer pad: three detuned triangle voices per chord tone, low-passed, in the motif key (E♭). */
@@ -444,9 +517,9 @@ class Engine implements AudioEngine {
       // The motif never sits on top of a music bed: dip whichever bed is playing.
       const m = this.musicEls[this.musicActive];
       if (m?.slot) {
-        this.ramp(m.gain.gain, db(-14), 0.5);
+        this.ramp(m.gain.gain, db(-14) * this.songLevel, 0.5);
         window.setTimeout(() => {
-          if (m.slot) this.ramp(m.gain.gain, 1, 1.2);
+          if (m.slot && this.musicEls[this.musicActive] === m) this.ramp(m.gain.gain, this.songLevel, 1.2);
         }, (buf.duration - 3) * 1000);
       }
       const src = c.createBufferSource();
@@ -512,8 +585,17 @@ class Engine implements AudioEngine {
 
   private applyDuck() {
     clearTimeout(this.releaseTimer);
+    clearTimeout(this.soloPauseTimer);
     const t = this.duckTargets();
+    if (this.soloActive()) {
+      // the choir (or the prayer) plays alone: pause the site song once it has dipped, keep its place
+      this.soloPauseTimer = window.setTimeout(() => {
+        if (this.soloActive()) this.musicEls.forEach((m) => m.el.pause());
+      }, 700);
+    }
     const apply = () => {
+      const song = this.musicEls[this.musicActive];
+      if (song?.slot && song.el.paused && this.canPlaySong()) song.el.play().catch(() => {});
       (['music', 'ambience', 'sfx'] as const).forEach((k) => {
         const target = k === 'sfx' && this.jumping ? 0 : t[k];
         const p = this.duck[k].gain;

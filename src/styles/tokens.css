@@ -37,10 +37,12 @@
     --s-4: 2.5rem;
     --s-5: 4rem;
     --s-6: 6rem;
-    --gutter: clamp(1.25rem, 4vw, 4rem);
+    --gutter: clamp(1.75rem, 4vw, 4rem); /* phone 28px: leaves the gold line its lane at the left edge */
     --maxw: 72rem;
     --safe-t: env(safe-area-inset-top, 0px);
     --safe-b: env(safe-area-inset-bottom, 0px);
+    /* The top strip behind the chrome buttons: button row plus a short fade. Pinned headings sit below it. */
+    --strip-h: calc(var(--safe-t) + 1rem + 48px + 0.75rem);
 
     /* motion */
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

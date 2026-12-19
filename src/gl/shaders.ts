@@ -226,7 +226,7 @@ void main() {
   const vec3 DAWN = vec3(0.969, 0.851, 0.659);
 
   if (uFlameA > 0.001) {
-    float sz = uFlameSize * (1.0 + 0.25 * uBoost);
+    float sz = uFlameSize * (1.0 + 0.7 * uBoost);
     vec2 p = (px - uFlamePos) / sz;     // y down; flame tip is -y
     p.y = -p.y;                          // y up from here
     float t = uTime;
@@ -239,7 +239,7 @@ void main() {
     float heat = body * (1.1 - 0.55 * clamp(y, 0.0, 1.0));
     vec3 col = mix(EMBER, GOLD, smoothstep(0.15, 0.55, heat));
     col = mix(col, DAWN, smoothstep(0.55, 0.95, heat));
-    float glow = exp(-length(p * vec2(1.6, 1.0)) * 2.4) * (0.22 + 0.18 * uBoost);
+    float glow = exp(-length(p * vec2(1.6, 1.0)) * 2.4) * (0.22 + 0.6 * uBoost);
     S += (col * body * 1.15 + vec3(1.0, 0.42, 0.18) * glow * 0.55 + GOLD * glow * 0.45) * uFlameA;
   }
 

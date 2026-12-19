@@ -38,18 +38,32 @@ const CSS = `
 .mp--youtube .mp__stage{container-type:size}
 /* The YouTube poster is a 2:3 crop; in a landscape frame show it whole over a blurred fill. */
 @container (min-aspect-ratio: 1/1){.mp--youtube .mp__poster{object-fit:contain}.mp--youtube .mp__blur{display:block}}
-.mp__bar{display:flex;align-items:center;gap:.75rem;padding:.6rem 0 0}
-.mp--audio .mp__bar{padding:.4rem .9rem .4rem .4rem;border:1px solid color-mix(in srgb,var(--gold,#e6b56a) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--ink,#0a1322) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);width:max-content;max-width:100%}
+.mp__bar{position:relative;display:flex;align-items:center;gap:1.1rem;padding:.9rem 0 0 8px}
+.mp--audio .mp__bar{padding:8px 0 8px 8px}
+/* One player for the whole site (FEEDBACK 7, 9): no pill, no box. A gold disc, a thin ring around it that
+   fills as it plays, the label on one line beside it. Over photos a soft ink glow (no edges) keeps it legible. */
+.mp--bleed .mp__bar::before{content:'';position:absolute;inset:-28px -40px -28px -34px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink,#0a1322) 72%,transparent),transparent)}
 .mp__btn{appearance:none;border:0;background:none;color:inherit;cursor:pointer;display:inline-grid;place-items:center;min-width:48px;min-height:48px;padding:0;border-radius:999px;font:inherit}
 .mp__btn svg{width:22px;height:22px}
 .mp__btn:focus-visible{outline:2px solid var(--gold,#e6b56a);outline-offset:3px}
-.mp__play{background:var(--gold,#e6b56a);color:var(--ink,#0a1322)}
-.mp__label{font-size:var(--step--1,.85rem);letter-spacing:.14em;text-transform:uppercase;font-weight:500;line-height:1.3}
+.mp__play{position:relative;width:56px;height:56px;min-width:56px;flex:none;background:var(--gold,#e6b56a);color:var(--ink,#0a1322);transition:transform 140ms cubic-bezier(.23,1,.32,1),background-color 200ms ease}
+.mp__play:active{transform:scale(.96)}
+@media (hover:hover) and (pointer:fine){.mp__play:hover{background:var(--dawn,#f7d9a8)}}
+.mp__play::before{content:'';position:absolute;inset:-18px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--gold,#e6b56a) 38%,transparent),transparent);opacity:0;transition:opacity .6s cubic-bezier(.23,1,.32,1)}
+.mp.is-playing .mp__play::before{opacity:1;animation:mp-breathe 3.2s ease-in-out infinite}
+@keyframes mp-breathe{50%{opacity:.4}}
+.mp__icon{display:grid;place-items:center}
+.mp__btn .mp__ring{position:absolute;inset:-7px;width:70px;height:70px;max-width:none;max-height:none;rotate:-90deg;pointer-events:none;overflow:visible}
+.mp__ring circle{fill:none;stroke-width:1.25}
+.mp__ring .t{stroke:color-mix(in srgb,var(--gold,#e6b56a) 32%,transparent)}
+.mp__ring .f{stroke:var(--gold,#e6b56a);stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.mp__label{font-size:var(--step--1,.85rem);letter-spacing:.14em;text-transform:uppercase;font-weight:500;line-height:1.3;min-width:0;text-shadow:0 1px 14px color-mix(in srgb,var(--ink,#0a1322) 80%,transparent)}
+.mp:is(.mp--audio,.mp--bleed) .mp__label{white-space:nowrap}
 .mp__label small{display:block;letter-spacing:.06em;text-transform:none;font-weight:400;opacity:.75;font-family:var(--f-body,Georgia,serif);font-size:.95em}
 .mp__big{position:absolute;inset:auto auto 1rem 1rem;z-index:2}
 .mp__progress{position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--gold,#e6b56a) 20%,transparent);z-index:3}
 .mp--youtube .mp__progress{display:none}
-.mp--audio .mp__progress{position:relative;flex:1 1 4rem;min-width:3rem}
+.mp--audio .mp__progress{display:none}
 .mp__progress i{display:block;height:100%;width:100%;background:var(--gold,#e6b56a);transform-origin:0 50%;transform:scaleX(0)}
 .mp__cc{position:absolute;left:5%;right:5%;bottom:8%;z-index:4;text-align:center;pointer-events:none;font-family:var(--f-body,Georgia,serif);font-size:clamp(1.0625rem,.95rem + .6vw,1.5rem);line-height:1.35;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.6)}
 .mp--audio .mp__cc{position:static;margin-top:.75rem;text-align:left;text-shadow:none;min-height:1.4em}
@@ -67,7 +81,7 @@ const CSS = `
 .mp:fullscreen{background:#000;display:block}
 .mp:fullscreen .mp__stage{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;border:0}
 .mp:fullscreen :is(.mp__bar,.mp__progress,.mp__chip){display:none}
-@media (prefers-reduced-motion:reduce){.mp__poster,.mp__blur,.mp__cc .w{transition:none}}
+@media (prefers-reduced-motion:reduce){.mp__poster,.mp__blur,.mp__cc .w{transition:none}.mp.is-playing .mp__play::before{animation:none;opacity:.7}.mp__play:active{transform:none}}
 `;
 let styled = false;
 function injectCss() {
@@ -208,6 +222,8 @@ class Player implements PlayerHandle {
   private bar: HTMLElement;
   private playBtn: HTMLButtonElement;
   private progress: HTMLElement;
+  private icon!: HTMLElement;
+  private ring!: SVGCircleElement;
   private cc: HTMLElement;
   private ccBtn: HTMLButtonElement | null = null;
   /** Set once YouTube's onReady fires (calls before that would be dropped). */
@@ -251,7 +267,10 @@ class Player implements PlayerHandle {
     this.cc.hidden = true;
 
     this.playBtn = el('button', 'mp__btn mp__play', { type: 'button', 'aria-label': o.label });
-    this.playBtn.innerHTML = ICON.play;
+    this.playBtn.innerHTML = '<svg class="mp__ring" viewBox="0 0 70 70" aria-hidden="true"><circle class="t" cx="35" cy="35" r="34"/><circle class="f" cx="35" cy="35" r="34" pathLength="1"/></svg><span class="mp__icon"></span>';
+    this.icon = this.playBtn.querySelector('.mp__icon')!;
+    this.ring = this.playBtn.querySelector('.mp__ring .f')!;
+    this.icon.innerHTML = ICON.play;
     const label = el('span', 'mp__label');
     label.textContent = o.label;
     if (e.status === 'placeholder' && e.kind === 'youtube') {
@@ -261,8 +280,7 @@ class Player implements PlayerHandle {
     }
     this.bar = el('div', 'mp__bar');
     this.bar.append(this.playBtn, label);
-    if (this.variant === 'audio') this.bar.append(this.progress);
-    else this.stage.append(this.progress);
+    this.stage.append(this.progress);
     const tools = el('div', 'mp__tools');
     if (e.captions) {
       this.ccBtn = el('button', 'mp__btn', { type: 'button', 'aria-pressed': String(this.ccOn), 'aria-label': 'Captions' });
@@ -495,7 +513,7 @@ class Player implements PlayerHandle {
   private onPlay() {
     this.playing = true;
     this.root.classList.add('is-playing', 'is-started');
-    this.playBtn.innerHTML = ICON.pause;
+    this.icon.innerHTML = ICON.pause;
     this.playBtn.setAttribute('aria-label', `Pause: ${this.o.label}`);
     bus.emit('media:play', { id: this.o.id, kind: this.kind, el: this.el });
     const tick = () => {
@@ -513,7 +531,7 @@ class Player implements PlayerHandle {
     this.playing = false;
     cancelAnimationFrame(this.raf);
     this.root.classList.remove('is-playing');
-    this.playBtn.innerHTML = ICON.play;
+    this.icon.innerHTML = ICON.play;
     this.playBtn.setAttribute('aria-label', this.o.label);
     bus.emit('media:pause', { id: this.o.id });
   }
@@ -529,7 +547,10 @@ class Player implements PlayerHandle {
   private drawProgress() {
     const d = this.duration, t = this.currentTime;
     const bar = this.progress.firstElementChild as HTMLElement;
-    if (bar && isFinite(d) && d > 0) bar.style.transform = `scaleX(${Math.min(1, Math.max(0, t / d))})`;
+    if (!isFinite(d) || d <= 0) return;
+    const f = Math.min(1, Math.max(0, t / d));
+    if (bar) bar.style.transform = `scaleX(${f})`;
+    this.ring?.style.setProperty('stroke-dashoffset', String(1 - f));
   }
 
   /**

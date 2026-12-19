@@ -1,7 +1,11 @@
 /**
- * 2 — The Walkway. Phone: a depth stack (each photo grows toward you on a sticky
- * wrapper, lights at centre, exits to its side). Desktop: a CSS-3D one-point corridor
- * of real <img>s on alternating walls; scroll dollies the camera, the cursor turns the head.
+ * 2 — The Walkway.
+ * Phone and tablet (stack): one sticky stage, one photo at a time. Each photo rises out of the
+ * depth, holds lit in the middle while its caption shows, then grows toward you and leaves to its
+ * own side. Behind it, tint layers follow the light clock (Night Ink, HOF Blue, dusk, Lamp Gold).
+ * Spec: docs/10-teardown.md, Pick 2, "Our version spec: Walkway on phone". Opacity and transform only.
+ * Desktop landscape: a CSS-3D one-point corridor of real <img>s on alternating walls; scroll dollies
+ * the camera, the cursor turns the head. The two layouts have their own DOM; CSS shows one.
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -9,6 +13,7 @@ import { fx } from '../core/fx';
 import { h, qsa, clamp } from '../core/dom';
 import { picture, loop } from '../core/assets';
 import { section, heading, light, onProgress, MQ, isCorridor, type SceneModule } from './kit';
+import type { Station } from '../content/types';
 
 const D = 720; // corridor spacing (px of depth between stations)
 
@@ -47,11 +52,12 @@ export const walkway: SceneModule = {
         h(
           'div',
           { class: 'wk-stage' },
-          h('div', { class: 'wk-bg', 'aria-hidden': 'true' }, loop(w.flowers[0], 'walkway', 'loop wk-flowers'), h('div', { class: 'wk-vanish', 'data-line': 'walkway:1' })),
+          h('div', { class: 'wk-bg', 'aria-hidden': 'true', 'data-line-allow': '' }, loop(w.flowers[0], 'walkway', 'loop wk-flowers'), h('div', { class: 'wk-vanish', 'data-line': 'walkway:1' })),
           h('div', { class: 'wk-corridor' }, h('div', { class: 'wk-world' }, stations)),
           h('p', { class: 'wk-caption body-l', 'aria-hidden': 'true' }),
         ),
       ),
+      deck(w.stations),
     );
     return el;
   },
@@ -90,41 +96,12 @@ export const walkway: SceneModule = {
 
     const off = onProgress('walkway', (p) => fx.scene('walkway', p));
 
-    /* Phone / portrait: depth stack on sticky wrappers */
+    /* Phone / tablet: the depth stage */
     mm.add({ stack: MQ.stack, rm: MQ.rm }, (c) => {
       const { stack, rm } = c.conditions as { stack: boolean; rm: boolean };
       if (!stack) return;
       el.classList.remove('is-corridor');
-      const sts = stations.map((st, i) => {
-        const fig = figs[i];
-        const side = st.dataset.side === 'r' ? 1 : -1;
-        const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-        if (rm) tl.fromTo(fig, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, 0.15).to(fig, { autoAlpha: 0, duration: 0.15 }, 0.85);
-        else
-          tl.fromTo(fig, { scale: 0.42, autoAlpha: 0, yPercent: 6 }, { scale: 1, autoAlpha: 1, yPercent: 0, duration: 0.38, ease: 'power1.out' }, 0)
-            .to(fig, { xPercent: side * 70, autoAlpha: 0, rotate: side * 3, duration: 0.25, ease: 'power1.in' }, 0.75);
-        return ScrollTrigger.create({
-          trigger: st,
-          start: 'top bottom',
-          end: 'bottom top',
-          onUpdate: (s) => {
-            tl.progress(s.progress);
-            const on = s.progress > 0.36 && s.progress < 0.78;
-            if (on && litIdx !== i) {
-              litIdx = i;
-              light(fig);
-              fx.sfx('shimmer', { pan: side * 0.6 });
-            } else if (!on && litIdx === i) {
-              fig.removeAttribute('data-lit');
-              litIdx = -1;
-            }
-          },
-        });
-      });
-      return () => {
-        sts.forEach((s) => s.kill());
-        gsap.set(figs, { clearProps: 'all' });
-      };
+      return mountDeck(el, rm);
     });
 
     /* Desktop landscape: CSS-3D corridor, pinned by sticky */
@@ -215,3 +192,172 @@ export const walkway: SceneModule = {
 
   beats: ({ story }) => [{ scroll: 1, dur: Math.max(16, story.walkway.stations.length * 4.2) }],
 };
+
+/* ───────── Phone / tablet: the depth stage ───────── */
+
+/** Card shape (width / height): the crop every stage photo gets. */
+const CARD = 4 / 5;
+/** Where p starts and ends, relative to the first and last photo: a short rise in, a short rest out. */
+const P_IN = -0.55, P_OUT = 0.25;
+/** Tint layers on the light clock: pre-dawn ink, HOF Blue, dusk, Lamp Gold. */
+const TINTS = 4;
+
+/**
+ * object-position that puts the focal point as near the card's middle as the photo allows.
+ * (A raw focal as object-position only says how far to slide the crop, not where he lands.)
+ */
+function cropFor(pic: HTMLElement, focal?: [number, number]) {
+  if (!focal) return;
+  const [w, hgt] = (pic.style.aspectRatio || '').split('/').map((v) => parseFloat(v));
+  const a = w && hgt ? w / hgt : CARD;
+  const pos = (f: number, seen: number) => (seen >= 1 ? 0.5 : clamp((f - seen / 2) / (1 - seen)));
+  const x = pos(focal[0], a > CARD ? CARD / a : 1);
+  const y = pos(focal[1], a < CARD ? a / CARD : 1);
+  pic.style.setProperty('--focal', `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`);
+}
+
+function deck(stations: Station[]) {
+  const n = stations.length;
+  const slides = stations.map((st, i) => {
+    const pic = picture(st.slot, { alt: st.alt, sizes: '(min-width: 600px) 430px, 62vw', plate: '' });
+    cropFor(pic, st.focal);
+    return h(
+      'div',
+      // Earlier photos sit in front: they are the ones coming toward you.
+      { class: 'wk-slide', 'data-i': i, 'data-side': i % 2 ? 'r' : 'l', 'data-status': st.status, style: `z-index:${n - i}` },
+      h('figure', { class: 'wk-card', tabindex: '0', 'aria-describedby': `wk-w-${i}` }, h('div', { class: 'wk-card__frame' }, pic, h('div', { class: 'wk-card__scrim', 'aria-hidden': 'true' }))),
+      h(
+        'div',
+        { class: 'wk-word', id: `wk-w-${i}` },
+        st.label ? h('p', { class: 'wk-word__label' }, st.label) : null,
+        h('p', { class: 'wk-word__line' }, st.caption),
+      ),
+    );
+  });
+  return h(
+    'div',
+    { class: 'wk-deck', style: `--n:${n}` },
+    h(
+      // The stage fills the screen while photos sweep across both sides, so the gold line fades
+      // out over it (a full-width keep-out) and comes back after; nothing inside moves the lane.
+      'div',
+      { class: 'wk-deck__stage', 'data-line-avoid': '' },
+      h('div', { class: 'wk-tint', 'aria-hidden': 'true', 'data-line-allow': '' }, ...Array.from({ length: TINTS }, (_, j) => h('div', { class: `wk-tint__l wk-tint__l--${j}` })), h('div', { class: 'wk-tint__floor' }), h('div', { class: 'wk-tint__grain' })),
+      h('div', { class: 'wk-slides', 'data-line-allow': '' }, slides),
+    ),
+  );
+}
+
+function mountDeck(el: HTMLElement, rm: boolean) {
+  const deckEl = el.querySelector<HTMLElement>('.wk-deck')!;
+  const slides = qsa<HTMLElement>('.wk-slide', deckEl);
+  const cards = slides.map((s) => s.querySelector<HTMLElement>('.wk-card')!);
+  const frames = slides.map((s) => s.querySelector<HTMLElement>('.wk-card__frame')!);
+  const scrims = slides.map((s) => s.querySelector<HTMLElement>('.wk-card__scrim')!);
+  const words = slides.map((s) => s.querySelector<HTMLElement>('.wk-word')!);
+  const tints = qsa<HTMLElement>('.wk-tint__l', deckEl);
+  const n = slides.length;
+  let litIdx = -1;
+
+  const setLit = (i: number) => {
+    if (i === litIdx) return;
+    if (litIdx >= 0) cards[litIdx]?.removeAttribute('data-lit');
+    litIdx = i;
+    if (i < 0) return;
+    light(cards[i]);
+    fx.sfx('shimmer', { pan: (slides[i].dataset.side === 'r' ? 1 : -1) * 0.6 });
+  };
+  const onTap = (i: number) => () => light(cards[i]);
+  const taps = cards.map((c, i) => {
+    const f = onTap(i);
+    c.addEventListener('click', f);
+    return f;
+  });
+
+  // Reduced motion: a plain list of the same photos and captions, no 3D, no scrub.
+  if (rm) {
+    deckEl.classList.add('is-still');
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => e.isIntersecting && light(e.target)),
+      { rootMargin: '-35% 0px -35% 0px' },
+    );
+    cards.forEach((c) => io.observe(c));
+    return () => {
+      io.disconnect();
+      deckEl.classList.remove('is-still');
+      cards.forEach((c, i) => c.removeEventListener('click', taps[i]));
+    };
+  }
+
+  // Breath: the lit photo swells up to 2% with scroll speed and settles in 0.4 s.
+  const breath = frames.map((f) => gsap.quickTo(f, 'scale', { duration: 0.4, ease: 'power3.out' }));
+  const settle = gsap.delayedCall(0.15, () => breath.forEach((b) => b(1))).pause();
+
+  const render = (p: number, v = 0) => {
+    let lit = -1;
+    for (let i = 0; i < n; i++) {
+      const d = i - p;
+      const side = slides[i].dataset.side === 'r' ? 1 : -1;
+      let z: number, x = 0, ry = 0, o: number;
+      if (d >= 0) {
+        // Ahead: waits in the depth, rises toward the middle.
+        z = -d * 520;
+        o = clamp(1 - (d - 0.1) * 1.8);
+      } else {
+        // Passed: grows toward you and leaves to its side. The steep fade (3.2) keeps two faces
+        // from ever showing at once.
+        const k = -d;
+        z = k * 700;
+        x = side * k * 70;
+        ry = side * k * 10;
+        o = clamp(1 - (k - 0.1) * 3.2);
+      }
+      const on = o > 0.005;
+      const card = cards[i];
+      card.style.visibility = on ? 'visible' : 'hidden';
+      if (on) {
+        card.style.transform = `perspective(900px) translate3d(${x.toFixed(2)}vw,0,${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg)`;
+        card.style.opacity = o.toFixed(3);
+      }
+      // Lit: full colour through the 10% hold, the Night Ink scrim returns as it leaves the middle.
+      const L = clamp(1 - (Math.abs(d) - 0.1) / 0.3);
+      if (on) scrims[i].style.opacity = ((1 - L) * 0.45).toFixed(3);
+      const w = clamp((L - 0.45) / 0.55);
+      words[i].style.visibility = w > 0.005 ? 'visible' : 'hidden';
+      words[i].style.opacity = w.toFixed(3);
+      words[i].style.transform = `translate3d(0,${((1 - w) * 10).toFixed(1)}px,0)`;
+      if (Math.abs(d) < 0.2) lit = i;
+    }
+    // The clock, sampled half a photo ahead so the light starts changing before the next one arrives.
+    const c = clamp((p + 0.5) / Math.max(1, n - 1)) * (TINTS - 1);
+    tints.forEach((t, j) => (t.style.opacity = clamp(1 - Math.abs(c - j)).toFixed(3)));
+    setLit(lit);
+    const near = Math.round(clamp(p, 0, n - 1));
+    if (v) {
+      breath[near]?.(1 + Math.min(1, Math.abs(v) / 2500) * 0.02);
+      settle.restart(true);
+    }
+  };
+
+  const span = n - 1 + P_OUT - P_IN;
+  const st = ScrollTrigger.create({
+    trigger: deckEl,
+    start: 'top top',
+    end: 'bottom bottom',
+    onUpdate: (s) => render(P_IN + s.progress * span, s.getVelocity()),
+    onRefresh: (s) => render(P_IN + s.progress * span),
+  });
+  render(P_IN + st.progress * span);
+
+  return () => {
+    st.kill();
+    settle.kill();
+    gsap.killTweensOf(frames);
+    setLit(-1);
+    cards.forEach((c, i) => {
+      c.removeEventListener('click', taps[i]);
+      c.style.cssText = '';
+    });
+    [...scrims, ...words, ...frames, ...tints].forEach((e) => (e.style.cssText = ''));
+  };
+}

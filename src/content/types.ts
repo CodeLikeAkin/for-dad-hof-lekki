@@ -35,6 +35,9 @@ export interface Station {
   caption: string;
   /** Where DAD is in the frame, so portrait crops keep him centred. */
   focal?: Focal;
+  /** Optional small gold label above the caption on phone ("A season of teaching" style, never a year).
+   *  Empty: the phone stage shows the photo's number instead ("3 of 8"). */
+  label?: string;
   status: Status;
 }
 
@@ -62,6 +65,9 @@ export interface Witness {
   people: Person[];
   /** Short line under the names (who they are to Lekki). Optional. */
   note?: string;
+  /** One short line in their own words, shown big and quiet beside their photo. Optional:
+   *  until it arrives the card shows `witnesses.pending`. Never invent words in their name. */
+  quote?: string;
   slot: SlotKey;
 }
 

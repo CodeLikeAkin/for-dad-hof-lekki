@@ -84,7 +84,6 @@ export const lamps: SceneModule = {
       const c = cards[i];
       if (!c.hasAttribute('data-lit')) fx.sfx('wick', { pan: 0 });
       light(c);
-      fx.goldline?.setMode('thread', c);
       const r = c.getBoundingClientRect();
       (fx.stage as { setSource?: (x: number, y: number) => void } | null)?.setSource?.(r.left + r.width / 2, r.top + r.height * 0.3);
     };

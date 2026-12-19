@@ -4,6 +4,7 @@ import { fx } from '../core/fx';
 import { h, qsa } from '../core/dom';
 import { playable, picture } from '../core/assets';
 import type { PlayerHandle } from '../core/contracts';
+import { bus } from '../core/bus';
 import { section, onProgress, heading, onMedia, type SceneModule } from './kit';
 
 let song: PlayerHandle | null = null;
@@ -60,6 +61,8 @@ export const songScene: SceneModule = {
       fx.stage?.setAudioLevel(0);
       el.classList.remove('is-playing');
     };
+    // Leaving stops the choir, so the site song comes back (it resumes where it paused).
+    bus.on('scene:leave', ({ id }) => id === 'song' && song?.pause());
     onMedia('song', {
       play: () => {
         cancelAnimationFrame(raf);

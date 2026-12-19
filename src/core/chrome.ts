@@ -2,7 +2,7 @@
 import { bus, SCENE_ORDER, type SceneId } from './bus';
 import { h, icon } from './dom';
 import { fx } from './fx';
-import { jumpTo, hasScene } from './scroll';
+import { jumpTo, hasScene, scrollY_ } from './scroll';
 import type { Director } from './director';
 import type { SceneModule } from '../scenes/kit';
 
@@ -136,4 +136,68 @@ export function mountChrome(o: ChromeOpts) {
     dlg,
     live,
   );
+  tuckOnScroll(root, dlg);
+}
+
+/**
+ * FEEDBACK 15: the buttons step aside while the visitor scrolls down and come back on the way up,
+ * like a phone browser's address bar. Driven by the site's own scroll signal (Lenis, or the
+ * native fallback in reduced motion), never its own listener. The motion itself is CSS
+ * (`#chrome[data-tucked]` in chrome.css): transform and opacity, a plain fade in reduced motion.
+ * Always shown: at the top, at the very end, after a stop near the end, while anything in the
+ * chrome has focus, while Chapters is open, and after a chapter jump. The director pill never tucks.
+ */
+function tuckOnScroll(root: HTMLElement, dlg: HTMLDialogElement) {
+  const TOP = 48; // px from the top that always shows the buttons
+  const DOWN = 28; // px of steady downward scroll before they tuck
+  const UP = 10; // px of upward scroll before they come back
+  let lastY = scrollY_();
+  let run = 0; // signed distance travelled in the current direction
+  let tucked = false;
+  let held = false; // focus inside, or Chapters open
+  let jumping = false;
+  let idle: number | undefined;
+
+  const set = (t: boolean) => {
+    if (held || jumping) t = false;
+    if (t === tucked) return;
+    tucked = t;
+    root.toggleAttribute('data-tucked', t);
+  };
+  const maxY = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
+
+  bus.on('scroll:velocity', () => {
+    const y = scrollY_();
+    const dy = y - lastY;
+    lastY = y;
+    /* Lenis eases out over a long tail of sub-pixel steps; treat those as stopped, or a stop
+       near the end would never count. */
+    if (jumping || Math.abs(dy) < 1) return;
+    const end = maxY();
+    if (y <= TOP || y >= end - 2) return set(false);
+    run = Math.sign(dy) === Math.sign(run) ? run + dy : dy;
+    if (run > DOWN) set(true);
+    else if (run < -UP) set(false);
+    /* A stop near the end brings them back (the last screen and a half: Heritage's words and credits). */
+    clearTimeout(idle);
+    idle = window.setTimeout(() => {
+      run = 0; // a pause starts a fresh gesture
+      if (scrollY_() >= maxY() - innerHeight * 1.5) set(false);
+    }, 220);
+  });
+
+  const hold = () => {
+    held = root.contains(document.activeElement) || dlg.open;
+    if (held) set(false);
+  };
+  root.addEventListener('focusin', hold);
+  root.addEventListener('focusout', () => setTimeout(hold, 0));
+  new MutationObserver(hold).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+
+  bus.on('nav:jump', ({ phase }) => {
+    jumping = phase === 'start';
+    if (jumping) return set(false);
+    lastY = scrollY_();
+    run = 0;
+  });
 }

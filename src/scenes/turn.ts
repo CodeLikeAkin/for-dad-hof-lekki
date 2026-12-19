@@ -1,9 +1,10 @@
 /**
- * 10 — The Turn. "DAD, look behind you." The drawn doors part on scroll (p .12–.25, light floods
- * through the gap), then E2's GL whip-pan commits the 180° turn into the members (p .30,
- * reverses below .25). The DOM holds the front plate + doors before and the shout-out after.
- * Tier 0: the same doors (CSS 3D), then a crossfade with a 6% slide. Reduced motion: the leaves
- * fade instead of swinging.
+ * 10 — The Turn. "DAD, look behind you." The shared door set (doors.ts) stands in front of you:
+ * a crack of light, the leaves swing toward you, you walk into the light (p .06 → .29, ending in
+ * a Dawn veil), then E2's GL whip-pan commits the 180° turn into the members (p .30, reverses
+ * below .25). The pan starts from the same veil (veilPlate), so the hand-over has no seam.
+ * Tier 0: the same doors, then a crossfade with a 6% slide. Reduced motion: the leaves fade and
+ * the light is simply on.
  */
 import { gsap } from 'gsap';
 import { fx } from '../core/fx';
@@ -12,55 +13,16 @@ import { h } from '../core/dom';
 import { playable, picture, entry } from '../core/assets';
 import type { PlayerHandle } from '../core/contracts';
 import { section, verse, onProgress, crossing, reduced, type SceneModule } from './kit';
+import { createDoors, veilPlate, type Doors } from './doors';
 import '../gl/doors.css';
 
-/** Door leaves in the front plate, as fractions of the image (measured from turn-front). */
-const OPENING = { x: 0.3, y: 0.1042, w: 0.4, h: 0.8194 };
-/** The light beyond the doors; doors.css paints the same field (.tn-opening). */
-const LIGHT_STOPS: [number, string][] = [[0, '#fffdf6'], [0.35, '#fbe7c4'], [0.7, '#f2c98a'], [1, '#d9a35e']];
-
-/** The front plate with the doors fully open, for the GL whip-pan's first frame. */
-async function openDoorsPlate(url: string): Promise<string> {
-  const img = new Image();
-  img.decoding = 'async';
-  img.src = url;
-  await img.decode();
-  const W = img.naturalWidth, H = img.naturalHeight;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const g = c.getContext('2d');
-  if (!g) return url;
-  g.drawImage(img, 0, 0);
-  const x = OPENING.x * W, y = OPENING.y * H, w = OPENING.w * W, h = OPENING.h * H;
-  g.save();
-  g.beginPath();
-  g.rect(x, y, w, h);
-  g.clip();
-  g.translate(x + w * 0.5, y + h * 0.45);
-  g.scale(w * 0.6, h * 0.55);
-  const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  for (const [o, col] of LIGHT_STOPS) rg.addColorStop(o, col);
-  g.fillStyle = rg;
-  g.fillRect(-2, -2, 4, 4);
-  g.restore();
-  // the spill (.tn-spill at full strength), screened over the room
-  g.globalCompositeOperation = 'screen';
-  const glow = (cx: number, cy: number, rx: number, ry: number, a: number) => {
-    g.save();
-    g.translate(cx, cy);
-    g.scale(rx, ry);
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    r.addColorStop(0, `rgba(255,236,200,${a})`);
-    r.addColorStop(0.7, 'rgba(255,236,200,0)');
-    g.fillStyle = r;
-    g.fillRect(-1, -1, 2, 2);
-    g.restore();
-  };
-  glow(W * 0.5, H * 0.468, W * 0.34, H * 1.1 * 0.58, 0.5);
-  glow(W * 0.5, H * 0.945, W * 0.46, H * 1.1 * 0.16, 0.55);
-  return c.toDataURL('image/jpeg', 0.9);
-}
+/** The doors' span of the scene: closed at DOOR_A, through the doorway at DOOR_B. */
+const DOOR_A = 0.06, DOOR_B = 0.29;
+const sm = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+let doors: Doors | null = null;
 
 let shout: PlayerHandle | null = null;
 
@@ -80,14 +42,7 @@ export const turn: SceneModule = {
     const s = story.turn;
     const el = section('turn', 'Look behind you', 'sticky', [2.5, 2.5]);
     const host = h('div', { class: 'tn-player' });
-    const frontUrl = bestUrl(s.front);
-    const leaf = (side: 'l' | 'r') =>
-      h('div', { class: `tn-leaf tn-leaf--${side}`, style: frontUrl ? `background-image:url("${frontUrl}")` : null });
-    const doorway = h(
-      'div',
-      { class: 'tn-doorframe', 'aria-hidden': 'true' },
-      h('div', { class: 'tn-doorway' }, h('div', { class: 'tn-opening' }), leaf('l'), leaf('r'), h('div', { class: 'tn-spill' })),
-    );
+    doors = createDoors({ end: 'veil' });
     const v = playable(s.video);
     if (v) shout = fx.player(host, v, { id: 'turn:shout', kind: 'video', label: 'Hear them', variant: 'bleed' });
     el.append(
@@ -97,12 +52,7 @@ export const turn: SceneModule = {
         h(
           'div',
           { class: 'tn-plates' },
-          h(
-            'div',
-            { class: 'tn-plate tn-front' },
-            picture(s.front, { alt: 'Ahead of you: the doors.', sizes: '100vw', cls: 'cover', plate: '' }),
-            doorway,
-          ),
+          h('div', { class: 'tn-plate tn-front', role: 'img', 'aria-label': 'Ahead of you: the doors.' }, doors.el),
           h(
             'div',
             { class: 'tn-plate tn-back' },
@@ -131,14 +81,11 @@ export const turn: SceneModule = {
     let plated = false;
     const loadPlates = () => {
       if (plated || !fx.stage) return;
-      const front = bestUrl(s.front);
       const back = bestUrl(s.back);
+      const front = veilPlate();
       if (!front || !back) return;
       plated = true;
-      openDoorsPlate(front)
-        .catch(() => front)
-        .then((open) => fx.stage?.turnPlates({ front: open, walls: bestUrl(s.walls), back }))
-        .catch(() => (plated = false));
+      Promise.resolve(fx.stage.turnPlates({ front, walls: bestUrl(s.walls), back })).catch(() => (plated = false));
     };
     bus.on('scene:near', ({ id }) => id === 'turn' && loadPlates());
     bus.on('scene:enter', ({ id }) => id === 'turn' && loadPlates());
@@ -176,7 +123,6 @@ export const turn: SceneModule = {
           .fromTo(q('.tn-back'), { xPercent: on ? 6 : 0 }, { autoAlpha: on ? 1 : 0, xPercent: on ? 0 : 6, duration: 0.6, ease: 'power2.inOut' }, 0);
       }
       gsap.to(q('.tn-dawn'), { autoAlpha: on ? 1 : 0, duration: 1.6, ease: 'power2.out' });
-      gsap.to(q('.tn-cue'), { autoAlpha: on ? 0 : 1, duration: 0.4 });
       if (!on) shout?.pause();
     };
     const afterTurn = () => {
@@ -194,25 +140,20 @@ export const turn: SceneModule = {
       .fromTo(q('.tn-walking'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.08 }, 0.8)
       .to({}, { duration: 0.12 }, 0.88);
 
-    // The doors part, p .12 → .25 (fully open before the turn commits at .30 / reverses at .25).
-    const DOOR_A = 0.12, DOOR_B = 0.25;
-    const doors = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-    if (reduced()) {
-      doors.to(q('.tn-leaf'), { autoAlpha: 0, duration: 1 }, 0).to(q('.tn-spill'), { opacity: 1, duration: 1 }, 0);
-    } else {
-      doors
-        .to(q('.tn-leaf--l'), { rotationY: -100, duration: 1, ease: 'power2.inOut' }, 0)
-        .to(q('.tn-leaf--r'), { rotationY: 100, duration: 1, ease: 'power2.inOut' }, 0)
-        .fromTo(q('.tn-leaf'), { filter: 'brightness(1)' }, { filter: 'brightness(0.45)', duration: 0.7, ease: 'power1.in' }, 0)
-        .to(q('.tn-spill'), { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.15);
-    }
-    const creak = crossing(DOOR_A + 0.01, () => fx.sfx('door'));
+    // The doors: one number from the scene's progress. The cue steps back as you walk in.
+    const toD = (p: number) => Math.min(1, Math.max(0, (p - DOOR_A) / (DOOR_B - DOOR_A)));
+    if (import.meta.env.DEV) ((window as unknown as { __doorsQA?: Record<string, (d: number) => number> }).__doorsQA ??= {}).turn = (d) => DOOR_A + d * (DOOR_B - DOOR_A);
+    const cue = q('.tn-cue');
+    const creak = crossing(DOOR_A + 0.005, () => fx.sfx('door'));
+    doors?.set(0);
 
     onProgress('turn', (p) => {
-      doors.progress(Math.min(1, Math.max(0, (p - DOOR_A) / (DOOR_B - DOOR_A))));
+      const d = toD(p);
+      doors?.set(d);
       creak(p);
       if (!turned && p >= 0.3) doTurn(true);
       else if (turned && p < 0.25) doTurn(false);
+      gsap.set(cue, { autoAlpha: turned ? 0 : 1 - sm(0.5, 0.75, d) });
       text.progress(turned ? p : Math.min(p, 0.3));
       crowd(p);
       fx.scene('turn', p);

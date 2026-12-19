@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Throwaway proof for docs/10-teardown.md (pick 3). Not site code. Stand-in text and colour blocks only.
+     Idea under test: the gold line lives in DOCUMENT space (scrolls with the content), its path is built from
+     lane anchors measured from the layout, and "keep-clear" holes are worked out ONCE per layout (not every frame).
+     Open with ?p=0..1 to freeze the reveal at a position (for screenshots). Add ?holes=0 to see the line without the fade. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--ink:#0A1322;--gold:#E6B56A;--dawn:#F7D9A8;--ivory:#F3ECDF}
+  html,body{margin:0;background:var(--ink);color:var(--ivory)}
+  .doc{position:relative;overflow:hidden}
+  .scene{position:relative;height:calc(var(--u)*92);display:flex;align-items:flex-end;padding:0 24px calc(var(--u)*9) 56px;box-sizing:border-box}
+  .scene .t{max-width:min(520px,100%)}
+  .scene h2{margin:0 0 8px;font:500 clamp(34px,9vw,72px)/.95 "Cormorant Garamond",Georgia,serif;letter-spacing:-.02em}
+  .scene p{margin:0;font:600 12px/1.3 Poppins,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+  .scene .face{position:absolute;top:calc(var(--u)*8);width:min(38vw,300px);aspect-ratio:4/5;background:linear-gradient(160deg,#2b4a78,#6c6a80);border:1px solid var(--gold)}
+  .scene .face{right:24px}
+  @media(min-width:760px){
+    .scene{padding:0 8vw calc(var(--u)*12)}
+    .scene:nth-child(even){justify-content:flex-end}
+    .scene .face{left:8vw;right:auto}
+    .scene:nth-child(even) .face{left:auto;right:8vw}
+  }
+  svg#line{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .bead{filter:drop-shadow(0 0 6px #E6B56A)}
+  #readout{position:fixed;left:8px;top:8px;font:11px/1.3 monospace;background:#000a;color:#bfe;padding:4px 6px;z-index:9}
+</style>
+<div id="readout"></div>
+<div class="doc" id="doc">
+  <svg id="line" aria-hidden="true">
+    <defs>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+      <mask id="m" maskUnits="userSpaceOnUse"><rect id="mfull" fill="#fff"/><g id="holes" fill="#000" filter="url(#soft)"></g></mask>
+    </defs>
+    <g mask="url(#m)"><path id="glow" fill="none" stroke="#E6B56A" stroke-opacity=".25" stroke-width="9" stroke-linecap="round"/>
+    <path id="core" fill="none" stroke="#F7D9A8" stroke-width="2" stroke-linecap="round"/>
+    <circle class="bead" id="bead" r="5" fill="#FFF4DF"/></g>
+  </svg>
+  <section class="scene"><div class="t"><h2>This way</h2><p>Name · Role</p></div></section>
+  <section class="scene"><div class="face"></div><div class="t"><h2>Walk with me</h2><p>Name · Role</p></div></section>
+  <section class="scene"><div class="face"></div><div class="t"><h2>Hear him say it</h2><p>Name · Role</p></div></section>
+  <section class="scene"><div class="face"></div><div class="t"><h2>Look behind you</h2><p>Name · Role</p></div></section>
+  <section class="scene"><div class="t"><h2>Here we are</h2><p>Name · Role</p></div></section>
+</div>
+<script>
+const $=s=>document.querySelector(s),doc=$('#doc'),svg=$('#line'),core=$('#core'),glow=$('#glow'),bead=$('#bead'),holes=$('#holes'),out=$('#readout');
+const q=new URLSearchParams(location.search);document.documentElement.style.setProperty('--u',((+q.get('vh'))||innerHeight)/100+'px');const useHoles=q.get('holes')!=='0';
+let L=0,P=[];
+function build(){
+  const D=doc.getBoundingClientRect(),W=D.width,H=D.height,phone=W<760;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);$('#mfull').setAttribute('width',W);$('#mfull').setAttribute('height',H);
+  // 1. LANE anchors: one per scene, on the side the text is NOT on (phone: the left gutter).
+  const scenes=[...doc.querySelectorAll('.scene')];
+  const pts=scenes.map((s,i)=>{const r=s.getBoundingClientRect(),y=r.top-D.top+r.height*0.66;
+    const x=phone?26:(i%2?W*0.86:W*0.14);          // first scene has its text on the right (see CSS), so its lane is on the left; then alternate
+    return [x,y]});
+  pts.unshift([phone?26:W*0.5,0]);                    // enters from the top
+  // 2. Codrops-style: cubic S-curves, control points straight above/below each anchor.
+  let d=`M${pts[0][0]},${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],k=(b[1]-a[1])*0.5;d+=` C${a[0]},${a[1]+k} ${b[0]},${b[1]-k} ${b[0]},${b[1]}`}
+  core.setAttribute('d',d);glow.setAttribute('d',d);
+  L=core.getTotalLength();core.style.strokeDasharray=glow.style.strokeDasharray=L;
+  // 3. Sample the finished path, test it against every text block and face, ONCE per layout.
+  const boxes=[...doc.querySelectorAll('.t,.face')].map(e=>{const r=e.getBoundingClientRect();return{l:r.left-D.left,t:r.top-D.top,r:r.right-D.left,b:r.bottom-D.top}});
+  let hit=0,N=400;
+  for(let i=0;i<=N;i++){const p=core.getPointAtLength(L*i/N);if(boxes.some(b=>p.x>b.l-14&&p.x<b.r+14&&p.y>b.t-14&&p.y<b.b+14))hit++}
+  // 4. Anything the lanes could not avoid gets a soft hole in a static mask (no per-frame work).
+  holes.innerHTML=useHoles?boxes.map(b=>`<rect x="${b.l-10}" y="${b.t-10}" width="${b.r-b.l+20}" height="${b.b-b.t+20}" rx="10"/>`).join(''):'';
+  out.textContent=`path ${Math.round(L)}px | samples touching text/face: ${hit}/${N+1} | boxes ${boxes.length} | ${phone?'phone lane':'desktop lanes'}`;
+}
+function reveal(p){core.style.strokeDashoffset=glow.style.strokeDashoffset=L*(1-p);const pt=core.getPointAtLength(L*p);bead.setAttribute('cx',pt.x);bead.setAttribute('cy',pt.y)}
+function onScroll(){const m=document.documentElement.scrollHeight-innerHeight;reveal(Math.min(1,Math.max(0,(scrollY+innerHeight*0.55)/(m+innerHeight))))}
+const fz=q.get('p');
+addEventListener('resize',()=>{build();fz===null?onScroll():reveal(+fz)});
+document.fonts.ready.then(()=>{build();fz===null?(addEventListener('scroll',onScroll,{passive:true}),onScroll()):reveal(+fz)});
+</script>

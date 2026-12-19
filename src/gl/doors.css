@@ -1,62 +1,11 @@
 /*
- * The Turn: the drawn doors open (E2). Imported by src/scenes/turn.ts.
- *
- * .tn-doorway mirrors the front plate's object-fit: cover box (16:9, centred), so the leaves and
- * the opening line up with the doors drawn in turn.front at any viewport. The leaves are cut from
- * the plate itself (background-image set inline), so at rest they are pixel-identical to the
- * painting; behind them is the opening, a warm field of light. GSAP drives everything from scroll,
- * so it reverses cleanly and works at tier 0 (no WebGL needed).
+ * The Turn's cue text ("Listen" / "DAD, look behind you."). Imported by src/scenes/turn.ts.
+ * The doors themselves are the shared set in src/styles/doors.css (src/scenes/doors.ts).
  *
  * Unlayered on purpose: it wins over scenes.css (@layer scenes) for the few cue properties below.
  */
-.tn-doorframe {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  container-type: size;
-  pointer-events: none;
-}
-.tn-doorway {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100cqw, 177.778cqh);
-  aspect-ratio: 16 / 9;
-  translate: -50% -50%;
-  perspective: 160cqh;
-}
-/* Leaf rect in the plate, in % of the image (measured from turn-front). */
-.tn-opening,
-.tn-leaf {
-  position: absolute;
-  top: 10.42%;
-  height: 81.94%;
-}
-.tn-opening {
-  left: 30%;
-  width: 40%;
-  background: radial-gradient(60% 55% at 50% 45%, #fffdf6 0%, #fbe7c4 35%, #f2c98a 70%, #d9a35e 100%);
-}
-.tn-leaf {
-  width: 19.34%;
-  background-repeat: no-repeat;
-  background-size: 517.06% 122.04%;
-  background-position-y: 57.7%;
-  backface-visibility: hidden;
-  will-change: transform;
-}
-.tn-leaf--l { left: 30%; transform-origin: 0 50%; background-position-x: 37.19%; }
-.tn-leaf--r { left: 50.66%; transform-origin: 100% 50%; background-position-x: 62.81%; }
-/* Light the opening throws into the room: grows as the leaves part. */
-.tn-spill {
-  position: absolute;
-  inset: -10% 0 0;
-  background:
-    radial-gradient(34% 58% at 50% 52%, rgb(255 236 200 / .5), transparent 70%),
-    radial-gradient(46% 16% at 50% 95%, rgb(247 217 168 / .55), transparent 70%);
-  mix-blend-mode: screen;
-  opacity: 0;
-}
+/* The front plate is the door set now: no painted plate, so no darkening band over its light. */
+.s-turn .tn-front::after { display: none; }
 
 /* Cue text: low, on a soft scrim, never over the bare light column. */
 .s-turn .tn-cue {

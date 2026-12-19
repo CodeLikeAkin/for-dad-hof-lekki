@@ -1,6 +1,8 @@
 @layer components {
   .story { position: relative; z-index: var(--z-story); }
   .goldline { position: fixed; inset: 0; width: 100%; height: 100lvh; pointer-events: none; z-index: var(--z-line); overflow: visible; }
+  /* The walk's line: in the page, as tall as the walk, above the scenes' own layers. */
+  .trail { position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none; overflow: visible; }
   .gl { position: fixed; inset: 0; width: 100%; height: 100lvh; pointer-events: none; z-index: var(--z-gl); }
   html:not(.is-in) .goldline, html:not(.is-in) .gl { visibility: hidden; }
 
@@ -13,15 +15,44 @@
     position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
     padding: var(--s-2) var(--gutter);
   }
-  .chrome-top { top: var(--safe-t); background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 55%, transparent), transparent); }
-  .chrome-bottom { bottom: var(--safe-b); align-items: end; }
+  /* Safe strips: a solid-ish ink band behind the buttons that fades out, so words never run under a button. */
+  /* Top: short and light (FEEDBACK 14). The buttons carry their own dark fill, so the strip only quiets
+     what passes behind them; an eased fade so it never reads as a band. Height is --strip-h. */
+  .chrome-top { top: 0; height: var(--strip-h); align-items: start; padding-top: calc(var(--safe-t) + var(--s-2)); padding-bottom: 0; pointer-events: none;
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--ink) 62%, transparent) 0%,
+      color-mix(in srgb, var(--ink) 52%, transparent) 35%,
+      color-mix(in srgb, var(--ink) 30%, transparent) 62%,
+      color-mix(in srgb, var(--ink) 10%, transparent) 84%,
+      transparent 100%); }
+  /* The bottom strip is its own layer (::before) so it can tuck with Skip while the director pill stays. */
+  .chrome-bottom { bottom: 0; align-items: end; min-height: 6.5rem; padding-bottom: calc(var(--safe-b) + var(--s-2)); pointer-events: none; isolation: isolate; }
+  .chrome-bottom::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--ink) 90%, transparent) 0%, color-mix(in srgb, var(--ink) 80%, transparent) 50%, transparent 100%); }
+  /* The bottom strip only exists while a button is in it (Skip before the doors, the director pill while walking). */
+  .chrome-bottom:not(:has(.chrome-skip:not([hidden]), .dir-pill:not([hidden]))) { min-height: 0; padding: 0; }
+  .chrome-bottom:not(:has(.chrome-skip:not([hidden]), .dir-pill:not([hidden])))::before { display: none; }
+
+  /* Hide on scroll (FEEDBACK 15). chrome.ts sets data-tucked while the visitor scrolls down.
+     Top strip and its buttons leave upward, Skip and the bottom strip leave downward; the director
+     pill stays. Transitions (not keyframes) so a quick change of direction turns around mid-way.
+     Tucked buttons stay focusable: focus brings them straight back. */
+  .chrome-top, .chrome-bottom::before, .chrome-skip { transition: transform 280ms var(--ease-out), opacity 220ms var(--ease-out); }
+  .chrome[data-tucked] .chrome-top { transform: translate3d(0, -100%, 0); opacity: 0; }
+  .chrome[data-tucked] .chrome-bottom::before { transform: translate3d(0, 100%, 0); opacity: 0; }
+  .chrome[data-tucked] .chrome-skip { transform: translate3d(0, calc(100% + var(--safe-b) + var(--s-3)), 0); opacity: 0; }
+  .chrome[data-tucked] .chrome-top *, .chrome[data-tucked] .chrome-skip { pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .chrome-top, .chrome-bottom::before, .chrome-skip { transition: opacity 200ms ease; }
+    .chrome[data-tucked] .chrome-top, .chrome[data-tucked] .chrome-bottom::before, .chrome[data-tucked] .chrome-skip { transform: none; }
+  }
   .chrome-top > *, .chrome-bottom > *, .chrome-right > * { pointer-events: auto; }
   .chrome-right { display: flex; gap: var(--s-1); align-items: center; }
   .chrome-btn {
     min-height: 48px; padding: 0.6rem 1rem; border-radius: 999px; border: 1px solid transparent;
-    background: color-mix(in srgb, var(--ink) 55%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    font-family: var(--f-label); font-weight: 500; font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase;
-    color: var(--text-dim); text-decoration: none; display: inline-flex; align-items: center;
+    background: color-mix(in srgb, var(--ink-2) 92%, transparent); border-color: var(--rule); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    font-family: var(--f-label); font-weight: 500; font-size: 0.9rem; letter-spacing: 0.02em;
+    color: var(--ivory); text-decoration: none; display: inline-flex; align-items: center;
   }
   .chrome-btn:hover { color: var(--gold); border-color: var(--rule); }
   .chrome-archive { display: none; }

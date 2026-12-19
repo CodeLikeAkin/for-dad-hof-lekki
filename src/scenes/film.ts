@@ -1,12 +1,20 @@
-/** 6 — The Doors: The Film. The corridor ends at tall doors; scroll parts them into a cinema frame. */
-import { gsap } from 'gsap';
+/**
+ * 6 — The Doors: The Film. The corridor ends at tall doors (the shared door set, doors.ts). Scroll
+ * cracks them, swings them open and walks you through the doorway; the film screen waits in the
+ * room behind and grows to fill the frame (FEEDBACK 1 and 2). The screen's resting size is fixed,
+ * so the gold line can pass (its transform is lifted while the line measures: data-line-pose).
+ */
 import { fx } from '../core/fx';
 import { h } from '../core/dom';
 import { playable, picture } from '../core/assets';
 import type { PlayerHandle } from '../core/contracts';
-import { section, heading, onProgress, crossing, onMedia, MQ, type SceneModule } from './kit';
+import { section, heading, onProgress, crossing, onMedia, type SceneModule } from './kit';
+import { createDoors, type Doors } from './doors';
 
 let cut: PlayerHandle | null = null;
+let doors: Doors | null = null;
+/** Scene progress where the walk-through ends and the film holds. */
+const DOOR_END = 0.75;
 
 export const film: SceneModule = {
   id: 'film',
@@ -16,7 +24,7 @@ export const film: SceneModule = {
 
   build({ story }) {
     const s = story.film;
-    const el = section('film', s.title, 'sticky', [1, 1]);
+    const el = section('film', s.title, 'sticky', [2, 2]);
     const host = h('div', { class: 'fl-player' });
     const fullHost = h('div', { class: 'fl-full', hidden: true });
     const e = playable(s.cut3);
@@ -46,54 +54,30 @@ export const film: SceneModule = {
         )
       : null;
 
-    el.append(
-      h(
-        'div',
-        { class: 'stage' },
-        h(
-          'div',
-          { class: 'fl-theatre' },
-          h(
-            'div',
-            { class: 'fl-screen' },
-            h('header', { class: 'fl-head' }, heading('film', s.title), h('p', { class: 'display-s' }, s.lead)),
-            host,
-            fullBtn,
-            fullHost,
-          ),
-          h('div', { class: 'fl-door fl-door--l', 'aria-hidden': 'true' }),
-          h('div', { class: 'fl-door fl-door--r', 'aria-hidden': 'true' }),
-          h('div', { class: 'fl-crack', 'aria-hidden': 'true', 'data-line': 'film:0' }),
-        ),
-      ),
+    const screen = h(
+      'div',
+      { class: 'fl-screen' },
+      h('header', { class: 'fl-head' }, heading('film', s.title), h('p', { class: 'display-s' }, s.lead)),
+      host,
+      fullBtn,
+      fullHost,
     );
+    doors = createDoors({ end: 'room', slot: screen });
+    el.append(h('div', { class: 'stage' }, h('div', { class: 'fl-theatre' }, doors.el)));
     return el;
   },
 
-  mount({ mm }, el) {
-    const q = gsap.utils.selector(el);
-    const door = crossing(0.12, () => fx.sfx('door'));
-    mm.add({ motion: MQ.motion, rm: MQ.rm }, (c) => {
-      const { rm } = c.conditions as { rm: boolean };
-      const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-      if (rm) tl.to(q('.fl-door, .fl-crack'), { autoAlpha: 0, duration: 0.3 }, 0.2);
-      else
-        tl.to(q('.fl-crack'), { scaleX: 6, autoAlpha: 0, duration: 0.3 }, 0.05)
-          .to(q('.fl-door--l'), { rotationY: -100, duration: 0.5, ease: 'power2.inOut' }, 0.08)
-          .to(q('.fl-door--r'), { rotationY: 100, duration: 0.5, ease: 'power2.inOut' }, 0.08)
-          .from(q('.fl-screen'), { scale: 0.92, autoAlpha: 0.2, duration: 0.45 }, 0.15)
-          .to(q('.fl-door'), { autoAlpha: 0, duration: 0.1 }, 0.55);
-      const off = onProgress('film', (p) => {
-        tl.progress(Math.min(1, p / 0.7));
-        door(p);
-        fx.scene('film', p);
-      });
-      return () => {
-        off();
-        tl.kill();
-      };
+  mount() {
+    const creak = crossing(0.02 * DOOR_END, () => fx.sfx('door'));
+    const toD = (p: number) => Math.min(1, p / DOOR_END);
+    if (import.meta.env.DEV) ((window as unknown as { __doorsQA?: Record<string, (d: number) => number> }).__doorsQA ??= {}).film = (d) => d * DOOR_END;
+    doors?.set(0);
+    onProgress('film', (p) => {
+      doors?.set(toD(p));
+      creak(p);
+      fx.scene('film', p);
     });
   },
 
-  beats: () => [{ scroll: 0.75, dur: 4 }, { wait: 1 }, { play: () => cut, maxWait: 240 }, { scroll: 1, dur: 2 }],
+  beats: () => [{ scroll: 0.82, dur: 6 }, { wait: 1 }, { play: () => cut, maxWait: 240 }, { scroll: 1, dur: 2 }],
 };

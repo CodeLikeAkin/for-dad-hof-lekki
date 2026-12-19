@@ -36,6 +36,7 @@ export const prayer: SceneModule = {
         { class: 'stage' },
         // The congregation, hands raised, barely there; with no such still the room is simply dark.
         entry(s.still) ? h('div', { class: 'bg pr-faces', 'aria-hidden': 'true' }, picture(s.still, { alt: '', sizes: '100vw', cls: 'cover' })) : null,
+        h('div', { class: 'pr-warm', 'aria-hidden': 'true' }),
         h('div', { class: 'pr-flame', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
         h('div', { class: 'pr-copy' }, h('h2', { id: 'prayer-h', class: 'caps pr-title' }, s.title), s.lines.length ? lines : h('p', { class: 'pr-fallback display-s' }, s.fallback), host),
         h('button', { type: 'button', class: 'btn btn--ghost pr-hold', 'aria-pressed': 'false' }, 'Hold to brighten the flame'),

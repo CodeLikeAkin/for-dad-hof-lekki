@@ -64,7 +64,7 @@ export const thisway: SceneModule = {
           .from(q('.tw-lead .w'), { autoAlpha: 0, duration: 0.02, stagger: 0.008 }, 0.48)
           .from(q('.tw-solstice'), { autoAlpha: 0, y: 24, duration: 0.08 }, 0.62)
           .from(q('.tw-verse'), { autoAlpha: 0, y: 24, duration: 0.08 }, 0.7)
-          .to(q('.tw-dad'), { yPercent: -30, autoAlpha: 0.3, duration: 0.12, ease: 'power2.inOut' }, 0.44)
+          .to(q('.tw-dad'), { yPercent: -30, autoAlpha: 0.42, duration: 0.12, ease: 'power2.inOut' }, 0.44)
           .from(q('.tw-thisway'), { autoAlpha: 0, y: 30, duration: 0.08, ease: 'power2.out' }, 0.84)
           .fromTo(q('.tw-floor'), { scaleY: 0 }, { scaleY: 1, duration: 0.1 }, 0.88)
           .to(q('.tw-copy'), { autoAlpha: 0.35, duration: 0.1 }, 0.86);

@@ -15,8 +15,7 @@ import { createDirector, type Director } from './core/director';
 import { openArchive, closeArchive, archiveOpen } from './core/archive';
 import { story } from './content/story';
 import { SCENES } from './scenes';
-import { isCorridor, type Ctx } from './scenes/kit';
-import type { LineMode } from './core/contracts';
+import { type Ctx } from './scenes/kit';
 import type { GateChoice } from './main';
 
 /* E2's tier-0 look (CSS grain, vignette, flame) ships with the app when present. */
@@ -178,42 +177,15 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
   });
 
   /* 4. optional layers: never block the walk */
-  // The gold line's route per scene: one table, applied on every enter and again once the
-  // line has loaded (an enter that fired before it existed would otherwise be lost).
-  // Within a scene, sayings (underline per item) and lamps (thread per lamp) steer it further.
-  const q1 = (sel: string) => document.querySelector(sel);
-  const activeLamp = () => {
-    const i = Array.from(document.querySelectorAll('.lp-dot')).findIndex((d) => d.hasAttribute('aria-current'));
-    return document.querySelectorAll('.lp-card')[Math.max(0, i)] ?? null;
-  };
-  const route: Record<SceneId, () => [LineMode, Element | null]> = {
-    gate: () => ['hidden', null],
-    thisway: () => ['floor', q1('.tw-thisway')],
-    walkway: () => (isCorridor() ? ['floor', q1('.wk-vanish')] : ['hidden', null]),
-    sayings: () => {
-      const ch = q1('.sy-chorus')?.getBoundingClientRect();
-      if (ch && ch.top < innerHeight * 0.6 && ch.bottom > innerHeight * 0.4) return ['hidden', null];
-      const lit = q1('.sy-item[data-lit] .sy-phrase');
-      return lit ? ['underline', lit] : ['hidden', null];
-    },
-    lamps: () => ['thread', activeLamp()],
-    witnesses: () => ['hidden', null],
-    film: () => ['hidden', null],
-    father: () => ['floor', q1('.fa-anchor')],
-    song: () => ['hidden', null],
-    table: () => ['hidden', null],
-    turn: () => ['hidden', null],
-    prayer: () => ['hidden', null],
-    heritage: () => ['rewrite', q1('.he-logo')],
-  };
+  // The gold line keeps to its own lane (src/gl/trail.ts); scenes no longer steer it.
+  // Heritage still hands it the rewrite, This Way the unspool.
   // The line rests while any film, clip or voice note is playing (it must never draw over
   // media) and takes its scene's route again when the last one pauses or ends.
   const playing = new Set<string>();
   const applyRoute = (id: SceneId) => {
     const g = fx.goldline;
     if (!g) return;
-    const [m, a] = playing.size ? (['hidden', null] as [LineMode, null]) : route[id]();
-    g.setMode(m, a);
+    g.setMode(playing.size ? 'hidden' : id === 'heritage' ? 'rewrite' : 'floor', null);
     if (id === 'thisway') g.unspool(Math.min(1, sceneP('thisway') / 0.32));
     if (id === 'heritage') g.rewrite(Math.min(1, sceneP('heritage') / 0.5));
   };

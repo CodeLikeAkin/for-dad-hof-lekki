@@ -4,5 +4,6 @@
 @import './base.css';
 @import './gate.css';
 @import './chrome.css';
+@import './doors.css' layer(scenes);
 @import './scenes.css';
 @import './archive.css';

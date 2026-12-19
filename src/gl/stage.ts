@@ -241,6 +241,10 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
   flameMesh.visible = false;
   scene.add(flameMesh);
   let flameP = 0;
+  /** 0..1: the flame only lives in Prayer (once its stage is pinned) and Heritage (the ring and
+   *  sun). Before this, a flame lit in Prayer stayed on screen in every other scene, and showed
+   *  over the Turn's doors when you came back up (FEEDBACK 3). */
+  let flameHere = 0;
   let boost = 0;
   let boostTarget = 0;
   let ringRect: { cx: number; cy: number; r: number; w: number } | null = null;
@@ -654,12 +658,17 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
   const s = (i: number) => keptSeed[i % MAX_KEPT][2];
 
   function updateFlame(now: number, fedFrac: number, dt: number) {
-    boost += (boostTarget - boost) * damp(dt, 3);
-    const flameOn = smooth(0.45, 0.6, flameP) * (0.55 + 0.45 * Math.max(fedFrac, smooth(0.55, 0.7, flameP)));
+    // Holding grows the flame over about a second and a half; letting go, it settles more slowly.
+    boost += (boostTarget - boost) * damp(dt, boostTarget > boost ? 1.6 : 1.1);
+    const hereTarget = sceneId === 'heritage' ? 1 : sceneId === 'prayer' ? smooth(0, 0.05, progress.prayer ?? 0) : 0;
+    flameHere = isReduced() ? hereTarget : flameHere + (hereTarget - flameHere) * damp(dt, 6);
+    if (flameHere < 0.002) flameHere = 0;
+    const flameOn = smooth(0.45, 0.6, flameP) * (0.55 + 0.45 * Math.max(fedFrac, smooth(0.55, 0.7, flameP))) * flameHere;
     let m = 0;
     if (morphStart) m = clamp01((now - morphStart) / RING_MORPH_MS);
     const flameSize = Math.min(W, H) * 0.28;
-    flameU.uFlamePos.value.set(W * 0.5, H * 0.4 + flameSize * 0.25);
+    // A held flame grows upward: its base stays put (the shader grows it by 0.7 x boost, base at 0.45 of its size).
+    flameU.uFlamePos.value.set(W * 0.5, H * 0.4 + flameSize * 0.25 - flameSize * 0.45 * 0.7 * boost);
     flameU.uFlameSize.value = flameSize;
     flameU.uBoost.value = boost;
     // flame fades as the ring opens

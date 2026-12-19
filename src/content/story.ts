@@ -85,6 +85,8 @@ export const story: Story = {
       text: 'For though ye have ten thousand instructers in Christ, yet have ye not many fathers: for in Christ Jesus I have begotten you through the gospel.',
       ref: '1 Corinthians 4:15',
     },
+    // Each witness: people, optional note (who they are to Lekki), optional quote (one short line
+    // in their own words, from their recording), and the slot their photo or clip arrives in.
     items: [
       { people: [{ name: 'Mr & Mrs Adeniji' }], slot: 'witnesses.1' },
       { people: [{ name: 'Pastor Dan & Dcns Deborah Kalu' }], note: 'Resident Pastor, Lekki', slot: 'witnesses.2' },
